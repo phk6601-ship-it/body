@@ -103,9 +103,11 @@ table.obs th,table.mt3 th,table.pth th{background:var(--cl)}
 .mmwrap{background:var(--paper)}
 
 /* 그림 위의 안내 */
+.labels .lbl{width:max-content;word-break:keep-all}
+.chip,.toast{word-break:keep-all}.toast{width:max-content}
 .chip{border:2px solid var(--ink);background:#fff;box-shadow:none;padding:6px 14px}
 .chip.big,.chewcnt{background:var(--sun);color:var(--ink);border:2.5px solid var(--ink)}
-.toast{background:#fff;color:var(--ink);border:3px solid var(--ink);border-radius:999px;padding:11px 24px}
+.toast{background:#fff;color:var(--ink);border:3px solid var(--ink);border-radius:999px;padding:11px 24px;bottom:66px}
 .stage-tools button,.mbar button{border:2.5px solid var(--ink);border-radius:999px;background:#fff;color:var(--ink);padding:0 15px;min-height:42px;font-weight:700;font-size:14px}
 .stage-tools button.on,.mbar button.on{background:var(--sun);color:var(--ink);border-color:var(--ink)}
 .legend span{border:2px solid var(--ink);background:#fff}

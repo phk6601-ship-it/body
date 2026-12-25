@@ -83,7 +83,8 @@ class PicStage{
   addLabel(o){ const el=document.createElement('div'); el.className='lbl '+(o.cls||''); el.innerHTML=o.html; const dot=document.createElement('div'); dot.className='ldot '+(o.cls||''); const ln=document.createElementNS(NS,'line'); this.svg.appendChild(ln); this.lab.append(dot,el);
     const L={el,dot,ln,pos:o.pos,at:o.at,dx:o.dx||0,dy:o.dy||0,show:o.show!==false,noLine:!!o.noLine,html:o.html,set(h){ if(h!==this.html){ this.html=h; el.innerHTML=h; } },remove:()=>{ el.remove(); dot.remove(); ln.remove(); this.labels=this.labels.filter(x=>x!==L); }}; this.labels.push(L); return L; }
   updateLabels(){ const w=this._w,h=this._h; for(const L of this.labels){ const d=L.show?'':'none', p=L.show?this.scr(L.pos()):null; const off=p&&(p[0]<-20||p[1]<-20||p[0]>w+20||p[1]>h+20); const on=L.show&&!(off&&!L.noLine);
-      L.el.style.display=on?'':'none'; L.dot.style.display=L.ln.style.display=on&&!L.noLine?'':'none'; if(!on) continue; const bw=L.el.offsetWidth/2+6,bh=L.el.offsetHeight/2+6; let tx=p[0]+L.dx,ty=p[1]+L.dy; if(L.at) [tx,ty]=this.scr(L.at);
+      L.el.style.display=on?'':'none'; L.dot.style.display=L.ln.style.display=on&&!L.noLine?'':'none'; if(!on) continue; const bw=L.el.offsetWidth/2+6,bh=L.el.offsetHeight/2+6; let tx,ty=p[1]+L.dy; if(L.at) [tx,ty]=this.scr(L.at);
+      else { const R=w-(this.rightPad||0), fits=d=>p[0]+d-bw>=0&&p[0]+d+bw<=R; L.sd=L.sd||1; if(L._dx!==L.dx){ L._dx=L.dx; L.sd=1; } if(!fits(L.dx*L.sd)&&fits(-L.dx*L.sd)) L.sd=-L.sd; tx=p[0]+L.dx*L.sd; }
       const lx=cl(tx,bw,Math.max(bw,w-bw-(this.rightPad||0))),ly=cl(ty,bh+4,h-bh-4); L.el.style.left=lx+'px'; L.el.style.top=ly+'px'; L.dot.style.left=p[0]+'px'; L.dot.style.top=p[1]+'px'; L.ln.setAttribute('x1',p[0]); L.ln.setAttribute('y1',p[1]); L.ln.setAttribute('x2',lx); L.ln.setAttribute('y2',ly); } }
   toast(m,ms=2200){ this.toastEl.innerHTML=m; this.toastEl.classList.add('show'); clearTimeout(this._tt); this._tt=setTimeout(()=>this.toastEl.classList.remove('show'),ms); }
   setHud(h){ this.hud.innerHTML=h; }
@@ -101,6 +102,9 @@ const st=document.createElement('style'); st.textContent=`
 .pic-base{pointer-events:none}
 .pic .labels line{stroke:#8a4b2a;stroke-width:2}
 .pic .lbl{background:#fcf0d3;border:2px solid #d6a878;color:#5b2f17;font-family:'Jua','Noto Sans KR',sans-serif;font-weight:400;font-size:19px;padding:5px 16px 4px;box-shadow:0 2px 5px rgba(120,80,40,.16)}
+/* 화면 끝에 가까워져도 글자가 한 자씩 꺾이지 않게 글 길이만큼 폭을 잡는다 */
+.labels .lbl{width:max-content;word-break:keep-all}
+.pic .lbl.cur{max-width:clamp(170px,46%,290px)}.pic .lbl.say{max-width:min(340px,70%)}
 .pic .lbl small{font-family:'Noto Sans KR',sans-serif}
 .pic .lbl.sel{background:#ffd34d;border-color:#b57d0c;color:#4a2a00}
 .pic .lbl.cur{font-size:22px;border-width:2px;padding:9px 16px}
