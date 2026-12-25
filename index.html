@@ -44,7 +44,9 @@ a:focus-visible{outline:4px solid #2f7fd0;outline-offset:3px}.lesson-body h2 a:f
 .bottom-strip{height:18px;background:var(--bottom-bar);border-top:3px solid var(--ink)}
 @media (min-height:1230px) and (min-width:1020px){.tag-row{display:flex}}
 @media (max-width:1240px){.icon-badge{width:60px;height:60px}.lesson-card{grid-template-columns:18px auto 60px 1fr auto 18px;padding-inline:18px}.page-badge{width:166px;font-size:13px}}
-@media (max-width:1020px){main{grid-template-columns:1fr;align-items:start}.left-panel{display:grid;grid-template-columns:1fr minmax(180px,38%);column-gap:20px;align-items:center}.left-panel>*{grid-column:1;justify-self:start}.mascot{grid-column:2;grid-row:1/4;margin:0}.page-badge{min-height:44px}}
+@media (max-width:860px),(max-width:1020px) and (max-aspect-ratio:1/1){main{grid-template-columns:1fr;align-items:start}.left-panel{display:grid;grid-template-columns:1fr minmax(180px,38%);column-gap:20px;align-items:center}.left-panel>*{grid-column:1;justify-self:start}.mascot{grid-column:2;grid-row:1/4;margin:0}.page-badge{min-height:44px}}
+@media (min-width:861px) and (max-width:1100px) and (min-aspect-ratio:1/1){.tabs{height:48px}.tabs svg{width:414px;height:32px}.bar{height:44px;font-size:16px}main{grid-template-columns:262px 1fr;gap:22px;padding:10px 20px}.main-title{font-size:43px;margin:12px 0 8px 4px;-webkit-text-stroke-width:9px}.sub-desc{font-size:13.5px}.sub-desc br{display:none}.mascot{margin-top:10px}.right-panel{gap:9px}.lesson-card{grid-template-columns:14px auto 50px 1fr auto 14px;gap:11px;padding:7px 14px}.eyelet{width:14px;height:14px}.lesson-num{font-size:23px;padding-right:9px}.icon-badge{width:50px;height:50px}.lesson-body h2{font-size:19px}.lesson-body p{display:none}.page-col{gap:5px}.page-badge{width:150px;min-height:34px;padding:2px 12px}.page-badge b{font-size:15px}}
+@media (min-width:1101px) and (max-height:740px){.tabs{height:48px}.bar{height:44px}main{padding-block:8px}.right-panel{gap:8px}.lesson-card{padding-block:5px}.page-badge{min-height:34px}.page-col{gap:5px}.lesson-body p{display:none}}
 @media (max-width:640px){.tabs{height:46px;padding-right:0}.tabs svg{width:330px;height:26px}.bar{height:46px;font-size:16px}.left-panel{display:block}.main-title{font-size:44px}.mascot{max-width:270px;margin:14px auto 0}
 .lesson-card{grid-template-columns:auto 52px 1fr;border-radius:32px;gap:12px;padding:14px 16px}.eyelet{display:none}.icon-badge{width:52px;height:52px}.icon-badge svg{width:52px;height:52px}.lesson-num{font-size:24px;padding-right:10px}.lesson-body h2{font-size:20px}.lesson-body h2 a::after{border-radius:32px}.lesson-body p{display:none}.page-col{grid-column:1/-1;flex-direction:row}.page-badge{flex:1;width:auto;min-width:0}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -57,7 +59,7 @@ a:focus-visible{outline:4px solid #2f7fd0;outline-offset:3px}.lesson-body h2 a:f
   <aside class="left-panel">
     <div class="unit-pill">5학년 1학기 과학 · 4단원</div>
     <h1 class="main-title">우리 몸의<br>구조와 기능</h1>
-    <p class="sub-desc">뼈와 근육부터 소화, 순환, 호흡, 배설기관까지<br>우리 몸속을 직접 움직이고 들여다봐요!</p>
+    <p class="sub-desc">뼈와 근육부터 소화, 순환, 호흡, 배설기관까지 <br>우리 몸속을 직접 움직이고 들여다봐요!</p>
     <img class="mascot" src="common/img/t_mascot.webp" alt="뼈, 심장, 폐, 사과 친구들">
   </aside>
   <div class="right-panel">
