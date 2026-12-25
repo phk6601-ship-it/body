@@ -232,6 +232,9 @@ table.pth td{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-weight:
 .stkbar .nchip{background:#fffdf7}
 .head2d{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 </style>
+<script src="../common/shapes.js"></script>
+<script src="../common/pic.js"></script>
+<script src="../common/mouth.js"></script>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
 </script>
@@ -261,7 +264,7 @@ table.pth td{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-weight:
   </div>
 
   <div class="page on" data-id="book-1">
-    <div class="stage" data-scene="lung"><div class="boot">3D 호흡기관 준비 중…</div></div>
+    <div class="stage" data-scene="lung"><div class="boot">호흡기관 그림 준비 중…</div></div>
     <aside class="panel">
       <div class="card intro">
         <div class="kicker">🫁 호흡과 호흡기관 <span class="pgtag">96쪽</span></div>
@@ -342,7 +345,7 @@ table.pth td{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-weight:
     <aside class="panel">
       <div class="card intro">
         <div class="kicker">🔎 호흡기관의 구조와 기능 <span class="pgtag">58쪽</span></div>
-        <p class="lead"><b>1</b> 이름 카드를 끌어서 3D 몸의 <b>알맞은 호흡기관</b>에 놓아 보세요. (카드를 누른 뒤 빈칸을 눌러도 돼요.)</p>
+        <p class="lead"><b>1</b> 이름 카드를 끌어서 몸의 <b>알맞은 호흡기관</b>에 놓아 보세요. (카드를 누른 뒤 빈칸을 눌러도 돼요.)</p>
       </div>
       <div class="card"><div class="tray" id="tray"></div><div class="fb" id="trayFb"></div></div>
       <div class="card">
@@ -363,7 +366,7 @@ table.pth td{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-weight:
     <aside class="panel">
       <div class="card intro">
         <div class="kicker">✋ 숨 쉴 때 몸의 변화 <span class="pgtag">58쪽</span></div>
-        <p class="lead">내 가슴에 <b>양손을 얹고</b> 천천히 숨을 쉬어 보세요. 3D 몸에서도 버튼을 <b>꾹 누르면 들이마시고, 떼면 내쉬어요.</b></p>
+        <p class="lead">내 가슴에 <b>양손을 얹고</b> 천천히 숨을 쉬어 보세요. 그림에서도 버튼을 <b>꾹 누르면 들이마시고, 떼면 내쉬어요.</b></p>
       </div>
       <div class="card">
         <div class="phase" data-phase>🌬️ 버튼을 눌러 숨을 들이마셔요</div>
@@ -456,6 +459,7 @@ table.pth td{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-weight:
 </section>
 
 <script type="module">
+window.PIC_DOWN=()=>ac();
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -589,204 +593,67 @@ function taperTube(pts,rf,seg=60,rad=10,closed=false){
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx); return g; }
 
 /* ==================================================================
-   호흡기관 3D 장면 (앞 = +z, 사람의 왼쪽 = +x)
+   호흡기관 그림 장면 — 올려 주신 호흡 기관 그림에 숨을 불어 넣는다
 ================================================================== */
-const CARINA=V3(0,1.372,.012);
-const AIRWAY=[V3(0,1.605,.2),V3(0,1.626,.112),V3(0,1.636,.09),V3(0,1.655,.06),V3(0,1.66,.02),V3(0,1.642,-.018),V3(0,1.6,-.028),V3(0,1.56,-.024),V3(0,1.52,-.012),V3(0,1.49,-.004),V3(0,1.43,.004),CARINA];
-const LUNG={R:{c:V3(-.088,1.29,.0),e:V3(.084,.152,.088),s:-1},L:{c:V3(.09,1.285,.0),e:V3(.076,.146,.084),s:1}};
-function lungGeo(side){ const g=new THREE.SphereGeometry(1,64,48), p=g.attributes.position, v=V3(), s=LUNG[side].s;
-  for(let i=0;i<p.count;i++){ v.fromBufferAttribute(p,i); let {x,y,z}=v; const xm=x*s;
-    if(y>0){ const k=1-.42*Math.pow(y,1.6); x*=k; z*=k; }                       // 위쪽(폐 끝)을 둥글게 좁히기
-    if(y<-.2){ y=-.2+(y+.2)*.55; y+= .14*(1-x*x-z*z); }                          // 아래쪽을 가로막 위에 얹힌 오목한 바닥으로
-    if(xm<0){ x*= .5; }                                                          // 가운데 쪽을 납작하게
-    if(side==='L'&&xm<.1&&z>0&&y<.2&&y>-.6){ const k=Math.exp(-(((y+.18)/.28)**2))*Math.exp(-((xm/.45)**2)); z-=.32*k*z; x+= .25*k*s; } // 심장이 놓이는 자리
-    z*=1+.08*xm*s*s; p.setXYZ(i,x,y,z); }
-  g.computeVertexNormals(); return g; }
-
-class LungScene extends Stage{
+const AIR=[[1070,486],[975,448],[918,426],[868,400],[790,392],[722,404],[682,440],[668,500],[664,560],[668,612],[672,660],[670,740],[668,850],[667,940]];
+const TWIG={L:[[[640,975],[602,1006],[556,982],[548,932],[527,898]],[[640,975],[602,1006],[556,982],[550,930],[503,918]],[[640,975],[602,1006],[556,980],[556,920],[562,880]],[[640,975],[602,1006],[545,986],[498,986],[455,998]],[[640,975],[600,1008],[566,1056],[505,1080],[442,1098]],[[640,975],[600,1008],[566,1056],[505,1078],[462,1068]],[[640,975],[600,1008],[566,1056],[543,1112],[510,1150],[456,1162]],[[640,975],[600,1008],[566,1056],[540,1122],[503,1178],[470,1212]],[[640,975],[600,1008],[566,1056],[540,1126],[508,1180],[484,1234]],[[640,975],[600,1008],[566,1056],[552,1130],[560,1180],[546,1222]],[[640,975],[600,1008],[566,1056],[560,1120],[592,1162]]],
+R:[[[694,972],[742,1010],[792,990],[806,938],[792,884]],[[694,972],[742,1010],[792,990],[808,938],[834,890]],[[694,972],[742,1010],[792,990],[812,950],[852,920]],[[694,972],[742,1010],[800,984],[850,986],[888,974]],[[694,972],[742,1010],[796,1026],[850,1046],[896,1066]],[[694,972],[742,1010],[796,1026],[846,1040],[884,1024]],[[694,972],[742,1010],[776,1062],[804,1108],[852,1130],[902,1140]],[[694,972],[742,1010],[776,1062],[806,1116],[840,1180],[886,1206]],[[694,972],[742,1010],[776,1062],[806,1116],[838,1180],[858,1240]],[[694,972],[742,1010],[776,1062],[802,1116],[806,1180],[796,1230]],[[694,972],[742,1010],[776,1062],[804,1118],[812,1176],[826,1222]]]};
+class LungScene extends PicStage{
   constructor(){
-    super({fov:30,fit:{c:V3(0,1.42,.02),w:.6,h:.64},dir:V3(.15,.05,1),envI:.7});
-    this.FIT_EX=this.fit; this.FIT_SIDE={c:V3(0,1.38,.02),w:.55,h:.62,dir:V3(1,.12,.75)};
-    /* 몸 실루엣 (교과서처럼 연보라) */
-    const bodyM=new THREE.MeshStandardMaterial({color:'#b7aedd',roughness:.85,transparent:true,opacity:.42,depthWrite:false,side:THREE.BackSide}); this.bodyM=bodyM;
-    const body=new THREE.Group(); this.body=body; this.scene.add(body);
-    const prof=[[0,1.0],[.12,1.0],[.148,1.06],[.142,1.12],[.15,1.22],[.158,1.32],[.168,1.41],[.152,1.45],[.09,1.48],[.048,1.5],[.045,1.56],[0,1.57]].map(p=>new THREE.Vector2(p[0],p[1]));
-    this.torso=new THREE.Mesh(new THREE.LatheGeometry(prof,48),bodyM); this.torso.scale.z=.62; body.add(this.torso);
-    const head=new THREE.Mesh(new THREE.SphereGeometry(1,40,30),bodyM); head.position.set(0,1.67,.005); head.scale.set(.086,.105,.098); body.add(head);
-    const noseB=new THREE.Mesh(new THREE.ConeGeometry(.016,.04,16),bodyM); noseB.position.set(0,1.645,.105); noseB.rotation.x=Math.PI/2+.5; body.add(noseB);
-    for(const s of [-1,1]){ const d=V3(s*.11,-.25,.02); const m=new THREE.Mesh(new THREE.CapsuleGeometry(.042,d.length(),6,16),bodyM); m.position.set(s*.2,1.3,.01); m.quaternion.setFromUnitVectors(V3(0,1,0),d.normalize()); body.add(m); }
-    body.traverse(o=>o.renderOrder=10);
-    this.mats={}; this.picks=[];
-    const om=(name,col,o={})=>{ const m=new THREE.MeshPhysicalMaterial({color:col,roughness:.45,clearcoat:.5,clearcoatRoughness:.35,emissive:'#ffb000',emissiveIntensity:0,...o}); (this.mats[name]||(this.mats[name]=[])).push(m); return m; };
-    const reg=(m,n,par=this.scene)=>{ m.userData.org=n; this.picks.push(m); par.add(m); return m; };
-    /* 코 (콧속과 목구멍) */
-    const noseM=om('코','#d98a7e',{transparent:true,opacity:.92});
-    reg(new THREE.Mesh(taperTube(AIRWAY.slice(1,9),u=>.006+.006*Math.sin(Math.PI*clamp(u*1.6,0,1))+(u>.6?.002:0),60,14),noseM),'코');
-    const conch=new THREE.Mesh(new THREE.SphereGeometry(1,28,20),noseM); conch.position.set(0,1.653,.045); conch.scale.set(.012,.018,.04); reg(conch,'코');
-    /* 숨관 */
-    const trM=om('숨관','#a9d9e4');
-    const trP=AIRWAY.slice(8); reg(new THREE.Mesh(taperTube(trP,()=>.0082,40,16),trM),'숨관');
-    const ringM=om('숨관','#d8f1f6'); const tc=new THREE.CatmullRomCurve3(trP); const rings=[];
-    for(let t=.14;t<.96;t+=.07){ const g=new THREE.TorusGeometry(.0088,.0016,8,24); const p=tc.getPointAt(t), tg=tc.getTangentAt(t); const m=new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0,0,1),tg)); m.setPosition(p); g.applyMatrix4(m); rings.push(g); }
-    reg(new THREE.Mesh(mergeGeometries(rings),ringM),'숨관');
-    /* 폐 + 숨관가지 (숨 쉴 때 함께 커지도록 그룹) */
-    const brM=om('숨관가지','#b8d6e2',{roughness:.35}), lungMo=om('폐','#ffffff',{map:TEX.lung,bumpMap:TEX.bump,bumpScale:1.2,roughness:.6,sheen:.6,sheenColor:new THREE.Color('#ffd5d0')});
-    const lungMt=om('폐','#ffffff',{map:TEX.lung,roughness:.6,transparent:true,opacity:.2,depthWrite:false,side:THREE.DoubleSide});
-    this.lungMo=lungMo; this.lungMt=lungMt;
-    this.side={}; this.terminals=[]; seedN=21;
-    for(const k of ['R','L']){ const Lg=LUNG[k], s=Lg.s; const grp=new THREE.Group(); grp.position.set(Lg.c.x,Lg.c.y+Lg.e.y*.9,Lg.c.z); this.scene.add(grp);
-      const inner=new THREE.Group(); inner.position.copy(grp.position).negate(); grp.add(inner);
-      const mesh=new THREE.Mesh(lungGeo(k),k==='R'?lungMo:lungMt); mesh.position.copy(Lg.c); mesh.scale.copy(Lg.e); mesh.renderOrder=k==='L'?9:0; reg(mesh,'폐',inner);
-      // 숨관가지 나무
-      const geos=[]; const inside=p=>{ const d=p.clone().sub(Lg.c); return (d.x/(Lg.e.x*.62))**2+(d.y/(Lg.e.y*.7))**2+(d.z/(Lg.e.z*.6))**2<1; };
-      const grow=(p0,dir,len,r,depth,chain)=>{ let p1=p0.clone().addScaledVector(dir,len); let tries=0; while(!inside(p1)&&tries<8){ len*=.7; p1=p0.clone().addScaledVector(dir,len); tries++; } if(!inside(p1)&&depth<4) return;
-        const mid=p0.clone().lerp(p1,.5).add(V3(srnd(-.002,.002),srnd(-.002,.002),srnd(-.003,.003)));
-        geos.push(taperTube([p0,mid,p1],u=>lerp(r,r*.78,u),8,7)); const ch=[...chain,p1];
-        if(depth===0){ this.terminals.push({side:k,chain:ch}); return; }
-        for(const sg of [-1,1]){ const ax=V3(srnd(-.3,.3),srnd(-.3,.3),1).normalize(); const a=srnd(.32,.55)*sg; const nd=dir.clone().applyAxisAngle(ax,a); nd.y-=.08; nd.normalize();
-          grow(p1,nd,len*srnd(.7,.8),r*.74,depth-1,ch); } };
-      const main=V3(s*.62,-.78,0).normalize(); const p0=CARINA.clone(), p1=p0.clone().addScaledVector(main,.045);
-      geos.push(taperTube([p0,p0.clone().lerp(p1,.5),p1],()=>.0066,8,10));
-      for(const [dv,ln] of [[V3(s*.35,1,.1),.04],[V3(s*.9,-.2,.15),.045],[V3(s*.45,-1,.2),.055],[V3(s*.2,-1,-.4),.055]]){ grow(p1,dv.normalize(),ln,.0046,4,[p1]); }
-      const tree=new THREE.Mesh(mergeGeometries(geos),brM); reg(tree,'숨관가지',inner);
-      this.side[k]={grp,mesh,tree}; }
-    /* 가로막 */
-    const dia=new THREE.Mesh(new THREE.SphereGeometry(1,40,20,0,Math.PI*2,0,Math.PI*.42),new THREE.MeshStandardMaterial({color:'#e7a99d',roughness:.7,transparent:true,opacity:.5,depthWrite:false,side:THREE.DoubleSide}));
-    dia.scale.set(.16,.06,.1); dia.position.set(0,1.105,0); this.scene.add(dia); this.dia=dia;
-    /* 공기 알갱이 */
-    this.routes=[]; const T=this.terminals; for(let i=0;i<T.length;i+=Math.max(1,Math.floor(T.length/28))){ const pts=[...AIRWAY,...T[i].chain.slice(0)]; const c=new THREE.CatmullRomCurve3(pts,false,'centripetal'); this.routes.push({c,side:T[i].side}); }
-    this.NP=160; this.parts=[...Array(this.NP)].map(()=>({on:false,u:0,r:0,kind:0,o:V3(),life:0}));
-    this.pm=new THREE.InstancedMesh(new THREE.SphereGeometry(1,10,8),new THREE.MeshBasicMaterial({transparent:true,depthTest:false}),this.NP); this.pm.frustumCulled=false; this.pm.renderOrder=14; this.scene.add(this.pm);
-    for(let i=0;i<this.NP;i++) this.pm.setColorAt(i,new THREE.Color('#5aa9ff'));
-    this.NS=60; this.sp=[...Array(this.NS)].map(()=>({life:0,p:V3(),v:V3()}));
-    this.spm=new THREE.InstancedMesh(new THREE.SphereGeometry(1,8,6),new THREE.MeshBasicMaterial({color:'#e8323a',transparent:true,depthTest:false}),this.NS); this.spm.frustumCulled=false; this.spm.renderOrder=15; this.scene.add(this.spm);
-    /* 이름표 */
-    this.anchors={'코':()=>V3(0,1.648,.1),'숨관':()=>V3(0,1.45,.01),'숨관가지':()=>V3(.05,1.33,.02),'폐':()=>V3(-.11,1.25,.07)};
-    const LP={'코':[150,-30],'숨관':[160,-20],'숨관가지':[150,30],'폐':[-140,30]};
-    this.L={}; for(const k in this.anchors) this.L[k]=this.addLabel({html:k,pos:this.anchors[k],dx:LP[k][0],dy:LP[k][1]});
-    this.hand=this.addLabel({html:'✋ 가슴에 손을 얹어요',cls:'say',pos:()=>V3(0,1.33,.11*(1+.08*this.b)),dx:-150,dy:40,show:false});
+    super({img:'lung',W:1360,H:1674,bg:'#fbf9f4',fit:{x:-50,y:0,w:1500,h:1650}}); this.FIT_EX=this.fit; this.FIT_SIM={x:60,y:30,w:1230,h:1400}; this.FIT_SIDE={x:60,y:560,w:1220,h:900};
+    const A={'코':[892,392],'숨관':[676,780],'숨관가지':[770,1050],'폐':[440,1180]}, AT={'코':[1210,250],'숨관':[1270,640],'숨관가지':[1330,1096],'폐':[40,1240]};
+    this.anchors={}; this.L={}; for(const k in A){ this.anchors[k]=()=>this.at(...A[k]); this.L[k]=this.addLabel({html:k,pos:this.anchors[k],at:AT[k]}); }
+    this.hand=this.addLabel({html:'✋ 가슴에 손을 얹어요',cls:'say',pos:()=>this.at(500,1010),at:[210,760],show:false});
     this.addTool('↺ 처음 시점',()=>this.tweenFit(this.fitFor()));
-    /* 상태 */
-    this.opt={labels:true,body:true,inside:true}; this.mode='explore'; this.b=0; this.bt=0; this.auto=true; this.held=false; this.rate=16; this.ph=0; this.bdir=0; this.o2=0; this.co2=0; this.sel=null;
-    this.click=e=>this.onClick(e);
-    this.hover=e=>{ if(this.mode!=='explore') return; const h=this.pick(e,this.picks); this.canvas.style.cursor=h?'pointer':'grab'; };
-    this.setMode('explore');
-  }
-  fitFor(){ return this.mode==='feel'?this.FIT_SIDE:this.FIT_EX; }
-  setMode(m){ this.mode=m; this.sel=null; this.highlight(null); for(const k in this.L) this.L[k].show=m==='explore'&&this.opt.labels;
-    this.hand.show=m==='feel'; this.controls.enabled=m!=='label'; this.auto=m==='sim'||m==='explore'||m==='path'; this.held=false; this.parts.forEach(p=>p.on=false);
-    this.tweenFit(this.fitFor());
-    const hud={explore:'👆 호흡기관을 눌러 보세요 · 드래그하면 빙글 돌아가요',label:'🏷️ 이름 카드를 알맞은 빈칸에 놓아요',sim:'🌬️ 숨을 쉴 때 공기가 어떻게 이동하는지 살펴봐요',feel:'✋ 버튼을 누르고 있으면 숨을 들이마셔요',path:'🌬️ 공기가 이동하는 길을 따라가 봐요'}[m];
-    this.setHud(`<span class="chip">${hud}</span>`); this.applyLook(); }
-  applyLook(){ this.body.visible=this.opt.body||this.mode==='feel'; this.side.L.mesh.material=this.opt.inside?this.lungMt:this.lungMo; }
-  setOpt(k,v){ this.opt[k]=v; if(k==='labels') for(const n in this.L) this.L[n].show=v&&this.mode==='explore'; this.applyLook(); }
-  highlight(n){ for(const [k,ms] of Object.entries(this.mats)) ms.forEach(m=>m.emissiveIntensity=k===n?.3:0); for(const k in this.L) this.L[k].el.classList.toggle('sel',k===n); }
-  onClick(e){ if(this.mode!=='explore') return; const h=this.pick(e,this.picks); const n=h?h.object.userData.org:null; this.sel=n; this.highlight(n); this.onSelect&&this.onSelect(n); if(n) SFX.pop(); }
+    this.routes=[]; for(const s of ['L','R']) for(const t of TWIG[s]) this.routes.push(new PicWay([...AIR,...t],600)); this.parts=[...Array(130)].map(()=>({on:false})); this.sp=[];
+    this.opt={labels:true,body:true,inside:true}; this.mode='explore'; this.b=0; this.auto=true; this.held=false; this.rate=16; this.ph=0; this.bdir=0; this.o2=0; this.co2=0; this.sel=null; this.hi=null; this.va=0; this.ia=0;
+    this.click=e=>{ if(this.mode!=='explore') return; const n=this.pickShape(e); this.sel=n; this.highlight(n); this.onSelect&&this.onSelect(n); if(n) SFX.pop(); };
+    this.hover=e=>{ this.canvas.style.cursor=this.mode==='explore'&&this.pickShape(e)?'pointer':'default'; }; this.setMode('explore'); }
+  fitFor(){ return this.mode==='feel'?this.FIT_SIDE:this.mode==='sim'||this.mode==='path'?this.FIT_SIM:this.FIT_EX; }
+  setMode(m){ this.mode=m; this.sel=null; this.highlight(null); for(const k in this.L) this.L[k].show=m==='explore'&&this.opt.labels; this.hand.show=m==='feel'; this.controls.enabled=m!=='label'; this.auto=m==='sim'||m==='explore'||m==='path'; this.held=false; this.parts.forEach(p=>p.on=false); this.sp=[]; this.tweenFit(this.fitFor());
+    this.setHud(`<span class="chip">${{explore:'👆 호흡기관을 눌러 보세요',label:'🏷️ 이름 카드를 알맞은 빈칸에 놓아요',sim:'🌬️ 숨을 쉴 때 공기가 어떻게 이동하는지 살펴봐요',feel:'✋ 버튼을 누르고 있으면 숨을 들이마셔요',path:'🌬️ 공기가 이동하는 길을 따라가 봐요'}[m]}</span>`); }
+  setOpt(k,v){ this.opt[k]=v; if(k==='labels') for(const n in this.L) this.L[n].show=v&&this.mode==='explore'; }
+  highlight(n){ this.hi=n; for(const k in this.L) this.L[k].el.classList.toggle('sel',k===n); }
   setActivity(a){ this.rate=a==='run'?32:16; }
-  update(dt,T){
-    if(this.mode==='explore'&&this.sel){ (this.mats[this.sel]||[]).forEach(m=>m.emissiveIntensity=.18+.14*Math.sin(T*6)); }
-    /* 숨 쉬기 */
-    const b0=this.b;
-    if(this.auto&&this.mode!=='label'){ this.ph+=dt*this.rate/60; const f=this.ph%1, ti=.42; this.bt=f<ti?ease(f/ti):1-ease((f-ti)/(1-ti)); this.b=this.bt; }
-    else if(this.mode!=='label'){ const tgt=this.held?1:0; this.b+= (tgt-this.b)*Math.min(1,dt*(this.held?1.4:1.1)); }
-    const db=this.b-b0; const v=db/Math.max(dt,1e-4); const nd=Math.abs(v)<.05?0:(v>0?1:-1); if(nd!==this.bdir){ this.bdir=nd; this.onPhase&&this.onPhase(nd); if(this.mode!=='label') breathSound(nd!==0,nd>0); }
-    const b=this.b;
-    for(const k of ['R','L']){ const g=this.side[k].grp; g.scale.set(1+.07*b,1+.09*b,1+.08*b); }
-    this.dia.position.y=1.105-.03*b; this.dia.scale.y=.06*(1-.35*b);
-    this.torso.scale.set(1+.035*b,1+.01*b,.62*(1+.08*b));
-    /* 공기 알갱이 */
-    const flowing=this.mode!=='label'&&this.mode!=='explore'||(this.mode==='explore');
-    if(flowing&&db>0){ const n=db*120; this._acc=(this._acc||0)+n; while(this._acc>=1){ this._acc--; const p=this.parts.find(x=>!x.on); if(!p) break; p.on=true; p.kind=0; p.r=Math.floor(Math.random()*this.routes.length); p.u=rnd(0,.02); p.o.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)).multiplyScalar(.0035); } }
-    if(flowing&&db<0){ const n=-db*90; this._acc2=(this._acc2||0)+n; while(this._acc2>=1){ this._acc2--; const p=this.parts.find(x=>!x.on); if(!p) break; p.on=true; p.kind=1; p.r=Math.floor(Math.random()*this.routes.length); p.u=rnd(.97,1); p.o.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)).multiplyScalar(.0035); } }
-    const m4=new THREE.Matrix4(), q=new THREE.Quaternion(), sc=V3(), P=V3(), cO=new THREE.Color('#3d8bff'), cC=new THREE.Color('#9b6cc8');
-    const camD=this.camera.position.distanceTo(this.controls.target), sz=clamp(camD*.0032,.0016,.006);
-    this.parts.forEach((p,i)=>{ if(p.on){ const R=this.routes[p.r];
-        if(p.kind===0){ p.u+=Math.max(0,db)*1.15+dt*.015; if(p.u>=1){ p.on=false; this.o2++; this.spark(R.c.getPointAt(1),R.side); } }
-        else { p.u-=Math.max(0,-db)*1.2+dt*.012; if(p.u<=0){ p.on=false; this.co2++; } }
-        if(p.on){ R.c.getPointAt(clamp(p.u,0,1),P); if(p.u>.4){ const g=this.side[R.side].grp; P.sub(g.position).multiply(g.scale).add(g.position); } P.add(p.o); if(p.kind===1&&p.u<.03) P.z+= (.03-p.u)*2; sc.setScalar(sz); m4.compose(P,q,sc); this.pm.setColorAt(i,p.kind?cC:cO); } }
-      if(!p.on) m4.makeScale(0,0,0); this.pm.setMatrixAt(i,m4); });
-    this.pm.instanceMatrix.needsUpdate=true; this.pm.instanceColor.needsUpdate=true;
-    this.sp.forEach((s,i)=>{ if(s.life>0){ s.life-=dt/1.2; s.p.addScaledVector(s.v,dt); sc.setScalar(sz*.8*Math.sin(Math.PI*Math.max(0,s.life))); m4.compose(s.p,q,sc); } else m4.makeScale(0,0,0); this.spm.setMatrixAt(i,m4); });
-    this.spm.instanceMatrix.needsUpdate=true;
-    this.onState&&this.onState(this);
-  }
-  spark(p,side){ const s=this.sp.find(x=>x.life<=0); if(!s) return; const g=this.side[side].grp; s.p.copy(p).sub(g.position).multiply(g.scale).add(g.position); s.v.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)).normalize().multiplyScalar(.02); s.life=1; }
+  stop(){ super.stop(); breathSound(false); this.bdir=0; }
+  /* 숨을 들이마시면 양쪽 폐가 부풀고 가슴이 넓어진다 */
+  warp(x,y,o){ o[0]=x; o[1]=y; const b=this.b*(this.mode==='feel'?1.35:1); if(b<.002||y<620) return; const gx=x-668, k=ss(620,900,y)*(1-ss(1330,1674,y)*.5); o[0]+=gx*.035*b*k; o[1]-=10*b*ss(640,800,y)*(1-ss(900,1300,y));
+    for(const c of [-1,1]){ const cx=668+c*158, dx=(x-cx)/230, dy=(y-1070)/330, d=dx*dx+dy*dy; if(d<1){ const w=(1-d)*(1-d)*b; o[0]+=(x-(668+c*40))*.2*w; o[1]+=(y-930)*.2*w; } } }
+  update(dt,T){ const b0=this.b; if(this.mode!=='label'){ if(this.auto){ this.ph+=dt*this.rate/60; const f=this.ph%1,ti=.42; this.b=f<ti?ease(f/ti):1-ease((f-ti)/(1-ti)); } else this.b+=((this.held?1:0)-this.b)*Math.min(1,dt*(this.held?1.4:1.1)); }
+    const db=this.b-b0, v=db/Math.max(dt,1e-4), nd=Math.abs(v)<.05?0:v>0?1:-1; if(nd!==this.bdir){ this.bdir=nd; this.onPhase&&this.onPhase(nd); if(this.mode!=='label') breathSound(nd!==0,nd>0); }
+    const mk=kind=>{ const p=this.parts.find(x=>!x.on); if(!p) return; p.on=true; p.k=kind; p.r=Math.floor(Math.random()*this.routes.length); p.u=kind?rnd(.97,1):rnd(0,.02); p.o=rnd(-1,1); p.w=rnd(0,6); };
+    if(db>0&&this.mode!=='label'){ this._a=(this._a||0)+db*95; while(this._a>=1){ this._a--; mk(0); } } if(db<0&&this.mode!=='label'){ this._c=(this._c||0)-db*75; while(this._c>=1){ this._c--; mk(1); } }
+    for(const p of this.parts){ if(!p.on) continue; if(!p.k){ p.u+=Math.max(0,db)*1.15+dt*.015; if(p.u>=1){ p.on=false; this.o2++; const c=this.routes[p.r].at(1), a=Math.random()*6.283; this.sp.push({x:c.x,y:c.y,vx:Math.cos(a)*26,vy:Math.sin(a)*26,l:1}); } } else { p.u-=Math.max(0,-db)*1.2+dt*.012; if(p.u<=0){ p.on=false; this.co2++; } } }
+    for(const s of this.sp){ s.l-=dt/1.2; s.x+=s.vx*dt; s.y+=s.vy*dt; } this.sp=this.sp.filter(s=>s.l>0);
+    this.va+=((!this.opt.body&&this.mode==='explore'?1:0)-this.va)*Math.min(1,dt*6); this.ia+=((!this.opt.inside&&this.mode==='explore'?1:0)-this.ia)*Math.min(1,dt*6); this.onState&&this.onState(this); }
+  draw(g,T){ if(this.va>.01) this.veil(g,['코','숨관','숨관가지','폐'],this.va*.93);
+    if(this.ia>.01){ g.globalAlpha=this.ia*.95; const G=g.createLinearGradient(400,820,900,1300); G.addColorStop(0,'#f1aaa3'); G.addColorStop(1,'#cf7373'); g.fillStyle=G; for(const q of (this.shapes['_폐']||[])){ g.beginPath(); q.forEach((p,i)=>{ const w=this.at(...p); i?g.lineTo(...w):g.moveTo(...w); }); g.closePath(); g.fill(); g.lineWidth=5; g.strokeStyle='#a24b52'; g.stroke(); } g.globalAlpha=1; }
+    if(this.hi) this.shine(g,this.hi,.6+.3*Math.sin(T*6)); if(this.mode==='label') return;
+    if(this.mode==='path'||this.mode==='sim'){ g.setLineDash([18,20]); g.lineDashOffset=-T*70*(this.bdir||1); g.lineWidth=7; g.strokeStyle='rgba(255,255,255,.6)'; g.beginPath(); AIR.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p)); g.stroke(); g.setLineDash([]); }
+    const r=clamp(3.4/this.v.s,7,13); g.lineWidth=r*.28; g.strokeStyle='rgba(255,255,255,.95)'; for(const p of this.parts){ if(!p.on) continue; const c=this.routes[p.r].at(p.u), w=p.u<.52?14:4, [x,y]=this.at(c.x+c.nx*p.o*w,c.y+c.ny*p.o*w+Math.sin(T*3+p.w)*2); g.fillStyle=p.k?'#9a5fd0':'#2f86ff'; g.beginPath(); g.arc(x,y,r,0,7); g.fill(); g.stroke(); }
+    for(const s of this.sp){ const [x,y]=this.at(s.x,s.y); g.fillStyle='#e8323a'; g.beginPath(); g.arc(x,y,r*.95*Math.sin(Math.PI*s.l),0,7); g.fill(); }
+    if(this.mode==='feel'){ g.font='190px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; g.textAlign='center'; g.textBaseline='middle'; for(const s of [-1,1]){ const [x,y]=this.at(668+s*175,1040); g.save(); g.translate(x,y); g.scale(-s,1); g.rotate(-.5); g.globalAlpha=.94; g.fillText('🤚',0,0); g.restore(); } } }
 }
 
 /* ==================================================================
-   코·입 단면 그림 (생각+)
+   코·입으로 숨 쉬기 (생각+) — 입안의 구조 그림
 ================================================================== */
-class HeadView{
-  constructor(){ this.root=document.createElement('div'); this.root.className='stage-root'; this.cv=document.createElement('canvas'); this.cv.className='head2d'; this.root.appendChild(this.cv); this.g=this.cv.getContext('2d');
-    this.toastEl=document.createElement('div'); this.toastEl.className='toast'; this.root.appendChild(this.toastEl);
-    this.mode='nose'; this.held=false; this.b=0; this.open=0; this.parts=[...Array(70)].map(()=>({on:false,u:0,o:0,k:0})); this.active=false; new ResizeObserver(()=>this.resize()).observe(this.root);
-    this.cv.addEventListener('pointerdown',()=>{ ac(); this.held=true; }); window.addEventListener('pointerup',()=>{ if(this._hb) return; this.held=false; }); }
-  mount(el){ if(this.root.parentNode!==el) el.appendChild(this.root); this.resize(); if(!this.active){ this.active=true; this.last=performance.now(); const loop=t=>{ if(!this.active) return; const dt=Math.min(.05,(t-this.last)/1000); this.last=t; this.step(dt,t/1000); requestAnimationFrame(loop); }; requestAnimationFrame(loop); } }
-  stop(){ this.active=false; breathSound(false); }
-  resize(){ const r=Math.min(window.devicePixelRatio||1,2); const w=this.root.clientWidth,h=this.root.clientHeight; if(!w) return; this.cv.width=w*r; this.cv.height=h*r; this.W=w; this.H=h; this.r=r; }
-  toast(m,ms=2400){ this.toastEl.innerHTML=m; this.toastEl.classList.add('show'); clearTimeout(this._t); this._t=setTimeout(()=>this.toastEl.classList.remove('show'),ms); }
-  path(){ const nose=[[110,236],[250,250],[300,276],[440,276],[580,284],[652,326],[662,400],[648,470],[628,540],[628,640],[640,800]], mouth=[[110,336],[250,338],[330,346],[460,350],[600,358],[660,410],[648,470],[628,540],[628,640],[640,800]]; return this.mode==='nose'?nose:mouth; }
-  at(pts,u){ const L=[0]; for(let i=1;i<pts.length;i++) L.push(L[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1])); const d=u*L[L.length-1]; let i=1; while(i<L.length-1&&L[i]<d) i++; const t=(d-L[i-1])/(L[i]-L[i-1]); return [lerp(pts[i-1][0],pts[i][0],t),lerp(pts[i-1][1],pts[i][1],t)]; }
-  tag(g,txt,x,y,tx,ty,col='#7b61c9'){ g.strokeStyle=col; g.lineWidth=2.5; g.beginPath(); g.moveTo(x,y); g.lineTo(tx,ty); g.stroke(); g.fillStyle=col; g.beginPath(); g.arc(tx,ty,6,0,7); g.fill();
-    g.font='900 22px "Noto Sans KR",sans-serif'; const w=g.measureText(txt).width+30; g.fillStyle='#fff'; g.strokeStyle=col; g.lineWidth=3; g.beginPath(); g.roundRect(x-w/2,y-20,w,40,20); g.fill(); g.stroke(); g.fillStyle='#3b2f5c'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(txt,x,y+1); }
-  step(dt,time){ const W=this.W,H=this.H; if(!W) return; const g=this.g; g.setTransform(this.r,0,0,this.r,0,0);
-    const b0=this.b; this.b+=((this.held?1:0)-this.b)*Math.min(1,dt*(this.held?1.3:1)); const db=this.b-b0; const dir=Math.abs(db/dt)<.05?0:db>0?1:-1; if(dir!==this._d){ this._d=dir; breathSound(dir!==0,dir>0); }
-    this.open+=((this.mode==='mouth'?1:0)-this.open)*Math.min(1,dt*5);
-    const bg=g.createRadialGradient(W*.4,H*.4,10,W*.5,H*.5,Math.max(W,H)*.75); bg.addColorStop(0,'#ffffff'); bg.addColorStop(1,'#ece8f3'); g.fillStyle=bg; g.fillRect(0,0,W,H);
-    const S=Math.min(W/1060,H/860); g.translate(W*.5-500*S,H*.5-470*S); g.scale(S,S); g.lineJoin='round'; g.lineCap='round';
-    const th=this.open*.16, hx0=640,hy0=300; const rot=(x,y)=>{ const dx=x-hx0,dy=y-hy0,c=Math.cos(-th),s=Math.sin(-th); return [hx0+dx*c-dy*s,hy0+dx*s+dy*c]; };
-    const SK='#f7d2ab', SKL='#dba877', LIP='#e07585', BONE='#f6ecd6', BL='#d3c3a1', TW='#ffffff', TL='#c9bfa8';
-    // 머리
-    g.beginPath(); g.moveTo(330,-600); g.lineTo(322,40); g.bezierCurveTo(318,90,300,110,268,150); g.bezierCurveTo(250,170,215,190,212,208); g.bezierCurveTo(210,228,240,244,278,250); g.bezierCurveTo(262,262,244,284,246,306); g.bezierCurveTo(247,330,258,342,272,348);
-    g.lineTo(620,348); g.lineTo(620,470); g.lineTo(430,592); g.lineTo(468,1500); g.lineTo(2400,1500); g.lineTo(2400,-600); g.closePath(); g.fillStyle=SK; g.fill(); g.lineWidth=4; g.strokeStyle=SKL; g.stroke();
-    g.beginPath(); g.moveTo(246,306); g.bezierCurveTo(234,322,244,344,272,348); g.bezierCurveTo(262,336,262,318,258,304); g.closePath(); g.fillStyle=LIP; g.fill();
-    // 콧속(공기가 지나는 길)
-    g.beginPath(); g.moveTo(262,248); g.bezierCurveTo(300,230,340,200,420,206); g.bezierCurveTo(540,214,620,250,664,300); g.lineTo(580,294); g.lineTo(300,294); g.bezierCurveTo(286,290,272,270,262,248); g.closePath(); g.fillStyle='#fbe1dc'; g.fill(); g.lineWidth=3; g.strokeStyle='#e9b3a8'; g.stroke();
-    g.strokeStyle='rgba(220,140,130,.7)'; g.lineWidth=7; for(const y of [236,256,276]){ g.beginPath(); g.moveTo(360,y); g.quadraticCurveTo(470,y-10,560,y+8); g.stroke(); }
-    // 입안 + 목구멍
-    const Lp=rot(272,352); g.beginPath(); g.moveTo(278,322); g.lineTo(640,322); g.lineTo(742,300); g.lineTo(748,500); g.lineTo(620,490); g.lineTo(Lp[0],Lp[1]); g.lineTo(272,348); g.closePath(); const cg=g.createLinearGradient(270,0,740,0); cg.addColorStop(0,'#a03347'); cg.addColorStop(.6,'#6b1a29'); cg.addColorStop(1,'#4a0f1b'); g.fillStyle=cg; g.fill();
-    g.fillStyle='#4a0f1b'; g.beginPath(); g.moveTo(640,300); g.lineTo(742,296); g.lineTo(742,330); g.lineTo(650,330); g.closePath(); g.fill();
-    // 숨관
-    g.beginPath(); g.moveTo(590,545); g.lineTo(660,515); g.lineTo(684,1500); g.lineTo(612,1500); g.closePath(); g.fillStyle='#d7eef3'; g.fill(); g.lineWidth=4; g.strokeStyle='#8dbfcc'; g.stroke(); for(let y=580;y<1000;y+=38){ g.beginPath(); g.moveTo(597+(y-545)*.023,y); g.lineTo(660+(y-515)*.024,y-12); g.stroke(); }
-    // 식도 (닫혀 있음)
-    g.beginPath(); g.moveTo(676,500); g.lineTo(742,470); g.lineTo(770,1500); g.lineTo(698,1500); g.closePath(); g.fillStyle='#c98a8f'; g.fill(); g.lineWidth=6; g.strokeStyle='#e08a97'; g.beginPath(); g.moveTo(742,470); g.lineTo(770,1500); g.stroke(); g.beginPath(); g.moveTo(676,500); g.lineTo(698,1500); g.stroke();
-    // 후두덮개(열림)
-    g.save(); g.translate(648,500); g.rotate(-1.25); g.beginPath(); g.moveTo(-6,0); g.quadraticCurveTo(30,-16,66,-4); g.quadraticCurveTo(34,12,-6,6); g.closePath(); g.fillStyle='#f0a9b2'; g.fill(); g.lineWidth=3; g.strokeStyle='#c96f7c'; g.stroke(); g.restore();
-    // 입천장
-    g.beginPath(); g.moveTo(276,300); g.lineTo(560,296); g.quadraticCurveTo(578,297,580,310); g.lineTo(580,324); g.lineTo(280,324); g.closePath(); g.fillStyle=BONE; g.fill(); g.lineWidth=3; g.strokeStyle=BL; g.stroke();
-    g.beginPath(); g.moveTo(575,298); g.bezierCurveTo(622,298,656,330,662,372); g.bezierCurveTo(664,402,646,406,643,388); g.bezierCurveTo(640,360,610,332,575,326); g.closePath(); g.fillStyle='#ea8d9b'; g.fill(); g.strokeStyle='#c96f7c'; g.stroke();
-    g.fillStyle='#ee8fa0'; g.beginPath(); g.roundRect(268,316,290,20,10); g.fill();
-    const molar=(x,y0,y1,w)=>{ const up=y1>y0, rr=9; g.beginPath(); g.moveTo(x-w/2,y0); g.lineTo(x-w/2,y1-(up?rr:-rr)); g.quadraticCurveTo(x-w/2,y1,x-w/2+rr,y1); g.lineTo(x+w/2-rr,y1); g.quadraticCurveTo(x+w/2,y1,x+w/2,y1-(up?rr:-rr)); g.lineTo(x+w/2,y0); g.closePath(); g.fillStyle=TW; g.fill(); g.lineWidth=2.5; g.strokeStyle=TL; g.stroke(); };
-    for(const x of [338,378,424,472,520]) molar(x,330,366,x>400?44:36);
-    g.beginPath(); g.moveTo(268,320); g.bezierCurveTo(262,346,268,372,284,386); g.bezierCurveTo(294,366,296,340,292,320); g.closePath(); g.fillStyle=TW; g.fill(); g.lineWidth=2.5; g.strokeStyle=TL; g.stroke();
-    // 아래턱
-    g.save(); g.translate(hx0,hy0); g.rotate(-th); g.translate(-hx0,-hy0);
-    g.beginPath(); g.moveTo(272,352); g.bezierCurveTo(250,356,240,378,250,398); g.bezierCurveTo(262,420,276,428,274,446); g.bezierCurveTo(262,470,258,505,278,535); g.bezierCurveTo(300,565,360,570,430,592); g.lineTo(620,470); g.lineTo(620,352); g.closePath(); g.fillStyle=SK; g.fill();
-    g.beginPath(); g.moveTo(272,352); g.bezierCurveTo(250,356,240,378,250,398); g.bezierCurveTo(262,420,276,428,274,446); g.bezierCurveTo(262,470,258,505,278,535); g.bezierCurveTo(300,565,360,570,430,592); g.lineWidth=4; g.strokeStyle=SKL; g.stroke();
-    g.beginPath(); g.moveTo(285,352); g.lineTo(624,352); g.lineTo(624,462); g.lineTo(300,440); g.closePath(); g.fillStyle='#8c2a3b'; g.fill();
-    g.beginPath(); g.moveTo(272,352); g.bezierCurveTo(250,356,240,378,250,398); g.bezierCurveTo(264,394,274,374,284,356); g.closePath(); g.fillStyle=LIP; g.fill();
-    g.beginPath(); g.moveTo(292,404); g.lineTo(300,500); g.quadraticCurveTo(312,540,366,534); g.lineTo(586,500); g.lineTo(612,470); g.lineTo(612,440); g.lineTo(330,436); g.lineTo(324,404); g.closePath(); g.fillStyle=BONE; g.fill(); g.lineWidth=3; g.strokeStyle=BL; g.stroke();
-    g.fillStyle='#ee8fa0'; g.beginPath(); g.roundRect(288,398,272,20,10); g.fill();
-    for(const x of [344,384,430,478,526]) molar(x,404,368,x>400?44:36);
-    g.beginPath(); g.moveTo(292,412); g.bezierCurveTo(288,388,292,368,302,356); g.bezierCurveTo(312,372,316,392,314,412); g.closePath(); g.fillStyle=TW; g.fill(); g.lineWidth=2.5; g.strokeStyle=TL; g.stroke();
-    g.beginPath(); g.moveTo(614,452); g.lineTo(332,438); g.bezierCurveTo(300,434,296,416,312,398); g.bezierCurveTo(360,374,400,384,470,382); g.bezierCurveTo(560,380,642,400,648,432); g.lineTo(642,456); g.closePath(); const tgd=g.createLinearGradient(0,360,0,455); tgd.addColorStop(0,'#f594a4'); tgd.addColorStop(1,'#d9566c'); g.fillStyle=tgd; g.fill(); g.lineWidth=3; g.strokeStyle='#b8445a'; g.stroke();
-    g.restore();
-    // 코 막기 (손가락 집게)
-    if(this.mode==='mouth'){ g.save(); g.translate(205,222); g.rotate(-.3); g.fillStyle='#f3c79f'; g.strokeStyle='#c99266'; g.lineWidth=4; g.beginPath(); g.roundRect(-70,-22,90,30,14); g.fill(); g.stroke(); g.beginPath(); g.roundRect(-60,18,82,28,14); g.fill(); g.stroke(); g.restore();
-      g.font='40px sans-serif'; g.fillText('🚫',150,190); }
-    // 공기 알갱이
-    const pts=this.path();
-    if(db>0){ this._acc=(this._acc||0)+db*70; while(this._acc>=1){ this._acc--; const p=this.parts.find(x=>!x.on); if(!p) break; p.on=true; p.u=0; p.o=rnd(-10,10); p.k=0; } }
-    if(db<0){ this._acc2=(this._acc2||0)-db*60; while(this._acc2>=1){ this._acc2--; const p=this.parts.find(x=>!x.on); if(!p) break; p.on=true; p.u=1; p.o=rnd(-10,10); p.k=1; } }
-    for(const p of this.parts){ if(!p.on) continue; if(p.k===0){ p.u+=Math.max(0,db)*1.1+dt*.02; if(p.u>=1) p.on=false; } else { p.u-=Math.max(0,-db)*1.1+dt*.02; if(p.u<=0) p.on=false; }
-      if(!p.on) continue; const [x,y]=this.at(pts,clamp(p.u,0,1)); g.fillStyle=p.k?'rgba(155,108,200,.9)':'rgba(61,139,255,.9)'; g.beginPath(); g.arc(x+p.o*.4,y+p.o*.6,7,0,7); g.fill(); g.strokeStyle='#fff'; g.lineWidth=2; g.stroke(); }
-    // 화살표 길 안내
-    g.setLineDash([10,12]); g.lineDashOffset=-time*40*(this._d||1); g.strokeStyle=this.mode==='nose'?'rgba(61,139,255,.6)':'rgba(255,140,40,.7)'; g.lineWidth=5; g.beginPath(); pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])); g.stroke(); g.setLineDash([]);
-    // 이름표
-    this.tag(g,'코',150,130,262,232); this.tag(g,'입',140,440,262,345,'#e07585'); this.tag(g,'목구멍',860,380,700,400,'#c2410c'); this.tag(g,'숨관',820,700,640,700,'#2a8aa5'); this.tag(g,'식도',900,560,735,560,'#a05a64');
-    g.setTransform(this.r,0,0,this.r,0,0); g.font='900 20px "Noto Sans KR",sans-serif'; g.textAlign='left'; g.textBaseline='top'; g.fillStyle='#3b2f5c';
-    g.textBaseline='bottom'; g.fillText(this.mode==='nose'?'👃 코 → 목구멍 → 숨관 → (숨관가지 → 폐)':'👄 입 → 목구멍 → 숨관 → (숨관가지 → 폐)',16,H-14);
-  }
+const THROAT=[[1455,905],[1425,1050],[1375,1190],[1355,1310],[1352,1480],[1352,1720]];
+class HeadView extends MouthPic{
+  constructor(){ super({fit:{x:20,y:70,w:1780,h:1320}}); for(const k in this.T) this.T[k].remove(); this.T={}; const t=(k,p,at,mv)=>this.addLabel({html:k,pos:()=>mv?this.at(...p):p,at});
+    t('코',[300,306],[560,150]); t('입',[322,690],[150,1010],1); t('목구멍',[1530,790],[1640,250]); t('숨관',[1352,1290],[1010,1300]); t('식도',[1600,1180],[1880,1010]);
+    this.hud.style.cssText='top:auto;bottom:14px'; this.toastEl.style.cssText='bottom:auto;top:14px'; this.held=false; this.b=0; this.open=0; this.parts=[...Array(70)].map(()=>({on:false})); this.controls.enabled=false; this.canvas.style.cursor='pointer';
+    this.P1=new PicWay([[20,372],[180,340],[262,300],[352,326],[450,378],[700,392],[950,380],[1170,404],[1330,470],[1440,590],[1500,740],...THROAT],600); this.P2=new PicWay([[10,744],[180,734],[330,716],[520,706],[800,694],[1050,690],[1210,722],[1330,800],...THROAT],600);
+    this.canvas.addEventListener('pointerdown',()=>{ this.held=true; }); window.addEventListener('pointerup',()=>{ if(!this._hb) this.held=false; }); this.mode='nose'; }
+  get mode(){ return this._mode; } set mode(m){ this._mode=m; this.setHud(`<span class="chip big">${m==='nose'?'👃 코 → 목구멍 → 숨관 → 숨관가지 → 폐':'👄 입 → 목구멍 → 숨관 → 숨관가지 → 폐'}</span>`); }
+  stop(){ super.stop(); breathSound(false); this._d=0; }
+  update(dt){ const b0=this.b; this.b+=((this.held?1:0)-this.b)*Math.min(1,dt*(this.held?1.3:1)); const db=this.b-b0, d=Math.abs(db/Math.max(dt,1e-4))<.05?0:db>0?1:-1; if(d!==this._d){ this._d=d; breathSound(d!==0,d>0); }
+    this.open+=((this.mode==='mouth'?1:0)-this.open)*Math.min(1,dt*5); this.jaw=this.open*.78;
+    const mk=k=>{ const p=this.parts.find(x=>!x.on); if(p){ p.on=true; p.u=k; p.k=k; p.o=rnd(-1,1); } }; if(db>0){ this._a=(this._a||0)+db*70; while(this._a>=1){ this._a--; mk(0); } } if(db<0){ this._c=(this._c||0)-db*60; while(this._c>=1){ this._c--; mk(1); } }
+    for(const p of this.parts){ if(!p.on) continue; if(!p.k){ p.u+=Math.max(0,db)*1.1+dt*.02; if(p.u>=1) p.on=false; } else { p.u-=Math.max(0,-db)*1.1+dt*.02; if(p.u<=0) p.on=false; } } }
+  draw(g,T){ const w=this.mode==='nose'?this.P1:this.P2; g.setLineDash([26,26]); g.lineDashOffset=-T*90*(this._d||1); g.lineWidth=11; g.strokeStyle='rgba(255,255,255,.85)'; g.beginPath(); w.trace(g); g.stroke(); g.lineWidth=6; g.strokeStyle=this.mode==='nose'?'#2f86ff':'#ff7a1a'; g.stroke(); g.setLineDash([]);
+    if(this.open>.02){ g.save(); g.globalAlpha=this.open; g.translate(292,250); g.rotate(-.12); g.lineWidth=9; g.strokeStyle='#5b7fa8'; g.beginPath(); g.arc(18,-78,64,Math.PI*.86,Math.PI*2.1); g.stroke(); g.fillStyle='#4f8fd8'; g.strokeStyle='#2d5f9c'; g.lineWidth=5; g.beginPath(); g.roundRect(-92,-44,190,84,40); g.fill(); g.stroke(); g.fillStyle='rgba(255,255,255,.4)'; g.beginPath(); g.roundRect(-66,-32,120,18,9); g.fill(); g.restore(); }
+    for(const p of this.parts){ if(!p.on) continue; const c=w.at(p.u); g.fillStyle=p.k?'#9a5fd0':'#2f86ff'; g.strokeStyle='#fff'; g.lineWidth=4; g.beginPath(); g.arc(c.x+c.nx*p.o*26,c.y+c.ny*p.o*26,15,0,7); g.fill(); g.stroke(); } }
 }
 
 /* ==================================================================
@@ -988,7 +855,7 @@ const INFO={
   '숨관':{look:'목에서 가슴까지 이어진 관이에요. 고리 모양의 단단한 연골이 있어 찌그러지지 않아요.',fn:'<b>공기가 이동하는 통로</b>예요.',fact:'💡 목 앞쪽을 살짝 만지면 오돌토돌한 숨관을 느낄 수 있어요.'},
   '숨관가지':{look:'숨관에서 양쪽 폐로 갈라져 나뭇가지처럼 점점 가늘게 퍼져 있어요.',fn:'<b>숨관과 폐를 연결</b>하며, 공기가 이동하는 통로예요.',fact:'🌳 거꾸로 선 나무처럼 생겨서 ‘가지’라는 이름이 붙었어요.'},
   '폐':{look:'가슴 양쪽에 하나씩 있고, 갈비뼈가 둘러싸고 있어요. 왼쪽 폐는 심장 자리 때문에 조금 작아요.',fn:'<b>산소를 받아들이고, 이산화 탄소를 몸 밖으로 내보내요.</b>',fact:'🎈 숨을 들이마시면 폐가 부풀고, 내쉬면 작아져요.'}};
-function renderOrg(n){ const el=$('#orgInfo'); if(!el) return; if(!n){ el.innerHTML='<div class="sub">👆 3D 호흡기관을 눌러 보세요!</div><div class="muted">코, 숨관, 숨관가지, 폐를 누르면 생김새와 하는 일을 알려 줘요. 오른쪽 폐는 <b>속이 비쳐 보여서</b> 숨관가지가 보여요.</div>'; return; }
+function renderOrg(n){ const el=$('#orgInfo'); if(!el) return; if(!n){ el.innerHTML='<div class="sub">👆 호흡기관을 눌러 보세요!</div><div class="muted">코, 숨관, 숨관가지, 폐를 누르면 생김새와 하는 일을 알려 줘요. 폐는 <b>속이 비쳐 보여서</b> 숨관가지가 보여요.</div>'; return; }
   const o=INFO[n]; el.innerHTML=`<h3 style="color:#4d3299">${n}</h3><dl><dt>생김새</dt><dd>${o.look}</dd><dt>하는 일</dt><dd>${o.fn}</dd></dl><div class="fact">${o.fact}</div>`; }
 renderOrg(null);
 const PH={1:['🌬️ 숨을 들이마셔요','in','코 → 숨관 → 숨관가지 → 폐','공기가 몸속으로 들어오고 폐가 부풀어요. 폐에서 산소를 받아들여요.'],'-1':['😮‍💨 숨을 내쉬어요','out','폐 → 숨관가지 → 숨관 → 코','이산화 탄소를 포함한 공기가 몸 밖으로 나가고 폐가 작아져요.'],0:['⏸ 잠깐 쉬어요','','','']};
@@ -1001,7 +868,7 @@ function bindLung(sc){ sc.onSelect=renderOrg;
 
 /* 이름 붙이기 */
 let zones=null, picked=null;
-function setupLabel(sc){ if(!zones){ zones={}; for(const k of Object.keys(sc.anchors)){ const L=sc.addLabel({html:'?',cls:'zone',pos:sc.anchors[k],dx:sc.L[k].dx,dy:sc.L[k].dy}); L.el.dataset.n=k; zones[k]=L; L.el.addEventListener('click',()=>{ if(picked) tryDrop(picked,k); }); } }
+function setupLabel(sc){ if(!zones){ zones={}; for(const k of Object.keys(sc.anchors)){ const L=sc.addLabel({html:'?',cls:'zone',pos:sc.anchors[k],at:sc.L[k].at}); L.el.dataset.n=k; zones[k]=L; L.el.addEventListener('click',()=>{ if(picked) tryDrop(picked,k); }); } }
   for(const k in zones) zones[k].show=true; if(!$('#tray').children.length) buildTray(); }
 function hideZones(){ if(zones) for(const k in zones) zones[k].show=false; }
 function buildTray(){ const t=$('#tray'); t.innerHTML=''; ['코','숨관','숨관가지','폐','심장','위'].sort(()=>Math.random()-.5).forEach(n=>{ const c=document.createElement('div'); c.className='nchip'; c.textContent=n; c.dataset.n=n; t.appendChild(c); dragChip(c,(el,x,y)=>zoneAt(x,y),(el,z)=>tryDrop(el,z.dataset.n)); }); $('#trayFb').textContent=''; }

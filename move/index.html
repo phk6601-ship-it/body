@@ -174,6 +174,8 @@ textarea:focus{outline:none;border-color:var(--lab)}
 .toc{display:inline-flex;align-items:center;gap:4px;text-decoration:none;color:var(--book);font-weight:900;font-size:14px;border:2px solid var(--book-l);background:#fff;border-radius:12px;padding:8px 12px;flex:none}
 @media (max-width: 640px){ .toc span{display:none} }
 </style>
+<script src="../common/shapes.js"></script>
+<script src="../common/pic.js"></script>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
 </script>
@@ -203,7 +205,7 @@ textarea:focus{outline:none;border-color:var(--lab)}
   </div>
 
   <div class="page on" data-id="book-1">
-    <div class="stage" data-scene="skeleton"><div class="boot">3D 뼈 모형 준비 중…</div></div>
+    <div class="stage" data-scene="skeleton"><div class="boot">뼈 그림 준비 중…</div></div>
     <aside class="panel">
       <div class="card intro">
         <div class="kicker">🦴 뼈와 근육 <span class="pgtag">90쪽</span></div>
@@ -436,6 +438,7 @@ textarea:focus{outline:none;border-color:var(--lab)}
 </section>
 
 <script type="module">
+window.PIC_DOWN=()=>ac();
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -909,84 +912,100 @@ function applyPose(B,p){
   B.root.position.y=-minY+p.jump;
 }
 
-class SkeletonScene extends Stage{
+/* ==================================================================
+   ① 뼈 그림 장면 — 올려 주신 뼈 그림을 관절마다 나누어 움직인다
+================================================================== */
+const K_BOX={"skull": [365, 37, 180, 263], "armUL": [172, 385, 118, 369], "foreL": [37, 747, 199, 464], "armUR": [622, 385, 117, 369], "foreR": [675, 747, 198, 464], "thighL": [260, 971, 125, 503], "shinL": [218, 1465, 161, 569], "thighR": [525, 971, 126, 503], "shinR": [531, 1465, 160, 569], "torso": [239, 293, 433, 786]};
+const K_IN={body:null,skull:'body',uL:'body',fL:'uL',uR:'body',fR:'uR',tL:'body',sL:'tL',tR:'body',sR:'tR'};
+const K_PIV={body:[455,1000],skull:[455,300],uL:[258,414],fL:[206,740],uR:[653,414],fR:[705,740],tL:[336,1000],sL:[331,1466],tR:[575,1000],sR:[580,1466]};
+const K_IMG={skull:'skull',uL:'armUL',fL:'foreL',uR:'armUR',fR:'foreR',tL:'thighL',sL:'shinL',tR:'thighR',sR:'shinR',body:'torso'};
+const POLY=p=>{ const q=new Path2D(); p.forEach((a,i)=>i?q.lineTo(...a):q.moveTo(...a)); q.closePath(); return q; };
+const RIB=[[345,378],[300,440],[284,560],[282,650],[296,705],[326,752],[352,752],[420,650],[440,592],[455,606],[470,592],[490,650],[558,752],[585,752],[615,705],[628,650],[626,560],[610,440],[565,378],[500,392],[455,378],[410,392]];
+const K_PART={'머리뼈':[['skull']],'목뼈':[['body',[[405,290],[505,290],[500,352],[486,384],[424,384],[410,352]]]],'갈비뼈':[['body',RIB]],'척추뼈':[['body',[[428,606],[482,606],[520,700],[520,870],[482,898],[428,898],[390,870],[392,700]]]],'팔뼈':[['uL'],['fL'],['uR'],['fR']],'다리뼈':[['tL'],['sL'],['tR'],['sR']]};
+for(const k in K_PART) K_PART[k].forEach(e=>{ if(e[1]) e[2]=POLY(e[1]); });
+const RIB_P=POLY(RIB);
+const PZ=(lean,head,uL,fL,uR,fR,tL,sL,tR,sR)=>({body:lean,skull:head,uL,fL,uR,fR,tL,sL,tR,sR});
+const K_STAND=PZ(0,0,0,0,0,0,0,0,0,0), K_READY=PZ(0,0,46,84,-40,-74,13,-10,-13,10);
+const K_BAD=[[0,K_READY],[.55,PZ(-7,6,94,92,-112,-30,16,-8,-15,12)],[.9,PZ(-9,8,98,98,-124,-22,27,-40,-26,38)],[1.12,PZ(-5,6,132,66,-92,-40,14,4,-14,2)],[1.27,PZ(3,2,167,6,-52,-44,9,6,-12,-2)],[1.42,PZ(8,-3,150,-34,-34,-50,12,-4,-12,6)],[1.66,PZ(9,-5,96,-52,-30,-58,28,-42,-24,36)],[2.0,PZ(4,-2,58,-14,-34,-64,16,-14,-15,14)],[2.6,K_READY]];
+const mixP=(a,b,t)=>{ const o={}; for(const k in a) o[k]=lerp(a[k],b[k],t); return o; };
+const kPose=t=>{ let i=0; while(i<K_BAD.length-2&&t>=K_BAD[i+1][0]) i++; const [a,A]=K_BAD[i],[b,B]=K_BAD[i+1]; const k=clamp((t-a)/(b-a),0,1); return mixP(A,B,k*k*(3-2*k)); };
+const mir=p=>[p[0]==='body'||p[0]==='skull'?p[0]:p[0][0]+'R',911-p[1],p[2]];
+const K_MUS=[['배 근육',['body',430,612],['body',432,975],50,0],['엉덩이 근육',['body',300,880],['tL',276,1075],58,-14],['종아리 근육',['tL',300,1440],['sL',318,1862],62,-16],['정강이 근육',['sL',348,1500],['sL',338,1872],38,6],['넓적다리 앞쪽 근육',['tL',306,1035],['sL',334,1492],98,-6],['가슴 근육',['body',446,452],['uL',256,512],104,-16],['목 근육',['skull',398,262],['body',430,384],20,-3],['팔 바깥쪽 근육',['uL',272,432],['fL',229,729],46,12],['팔 안쪽 근육',['uL',244,430],['fL',182,806],54,-14],['아래팔 근육',['uL',236,722],['fL',178,992],36,6],['아래팔 근육',['uL',180,712],['fL',148,992],44,-10],['어깨 근육',['body',268,372],['uL',236,560],70,-26]];
+class SkeletonScene extends PicStage{
   constructor(){
-    super({fov:30,fit:{c:V3(0,.9,0),w:1.0,h:1.98},dir:V3(.32,.1,1),ctl:{minPolarAngle:.35,maxPolarAngle:2.1},shadow:{size:1.7,target:V3(0,1.1,0)}});
-    this.FIT_STAND=this.fit; this.FIT_BAD={c:V3(-.05,1.3,0),w:1.7,h:2.9}; this.spd=1;
-    this.addFloor(0,.8);
-    this.B=buildBody(this.scene,{muscles:true});
-    this.pose={...STAND}; applyPose(this.B,this.pose);
-    this.mode='explore'; this.sel=null; this.hov=null; this.anim=null; this.opt={labels:true,muscles:false,organs:false};
-    // 라켓 + 셔틀콕
-    const rk=new THREE.Group(); const blue=new THREE.MeshStandardMaterial({color:'#2563d8',roughness:.4}), grey=new THREE.MeshStandardMaterial({color:'#9aa3ad',metalness:.6,roughness:.3});
-    rk.add(barY(.1,.011,blue)); const sh=bar(V3(0,-.1,0),V3(0,-.33,0),.0035,grey); rk.add(sh);
-    const head=new THREE.Mesh(new THREE.TorusGeometry(.1,.006,8,40),grey); head.position.y=-.44; head.scale.set(.82,1.08,1); rk.add(head);
-    const str=new THREE.Mesh(new THREE.CircleGeometry(.098,32),new THREE.MeshBasicMaterial({map:TEX.strings,transparent:true,side:THREE.DoubleSide,depthWrite:false})); str.position.y=-.44; str.scale.set(.82,1.08,1); rk.add(str);
-    rk.position.set(0,-.07,.012); rk.rotation.set(.0,0,0); this.B.J.R.wrist.add(rk); rk.visible=false; this.racket=rk; this.racketHead=head;
-    this.shuttle=makeShuttle(); this.scene.add(this.shuttle); this.shuttle.visible=false;
-    this.ring=new THREE.Mesh(new THREE.TorusGeometry(.07,.008,8,36),new THREE.MeshBasicMaterial({color:'#ffd23f',transparent:true,opacity:0,depthWrite:false})); this.ring.visible=false; this.scene.add(this.ring);
-    applyPose(this.B,samplePose(BAD,T_HIT)); this.scene.updateMatrixWorld(true); this.hitPos=head.getWorldPosition(V3()); applyPose(this.B,this.pose);
-    this.castAll();
-    // 이름표
-    const B=this.B, wp=(o,x,y,z)=>()=>o.localToWorld(V3(x,y,z));
-    this.partLabels=[
-      this.addLabel({html:'머리뼈',cls:'bone',pos:wp(B.skull,-.06,.08,0),dx:-95,dy:-20}),
-      this.addLabel({html:'목뼈',cls:'bone',pos:wp(B.T,0,1.54,-.03),dx:-110,dy:0}),
-      this.addLabel({html:'갈비뼈',cls:'bone',pos:wp(B.T,.12,1.34,.06),dx:115,dy:-10}),
-      this.addLabel({html:'척추뼈',cls:'bone',pos:wp(B.T,0,1.1,-.02),dx:-120,dy:10}),
-      this.addLabel({html:'팔뼈',cls:'bone',pos:wp(B.J.L.elbow,0,-.12,0),dx:95,dy:20}),
-      this.addLabel({html:'다리뼈',cls:'bone',pos:wp(B.J.R.knee,0,-.16,0),dx:-105,dy:0}),
-    ];
-    this.click=e=>this.onClick(e);
-    this.hover=e=>{ const h=this.pick(e,this.pickables()); const p=h?(h.object.userData.part||h.object.userData.muscle?.name):null; this.canvas.style.cursor=p?'pointer':'grab'; this.hov=h?.object.userData.part||null; };
-    this.setHud('<span class="chip">👆 뼈를 눌러 보세요 · 드래그하면 빙글 돌아가요</span>');
+    super({W:930,H:2085,parts:true,bg:'#fbf9f3',pre:Object.values(K_IMG).map(n=>'k_'+n).concat(['lung','circ']),fit:{x:-250,y:-10,w:1430,h:2100}});
+    this.FIT_STAND=this.fit; this.FIT_BAD={x:-760,y:-1010,w:2300,h:3110}; this.spd=1; this.mode='explore'; this.sel=null; this.hov=null; this.anim=null; this.opt={labels:true,muscles:false,organs:false}; this.pose={...K_STAND}; this.jump=0; this.tint={}; this.fl=null;
+    this.mus=K_MUS.flatMap(([n,a,b,w,c])=>[{n,a,b,w,c},{n,a:mir(a),b:mir(b),w,c:-c}]); this.mu=0; this.solve(); this.mus.forEach(m=>{ m.L0=this.dist(m); m.l=m.L0; m.act=0; m.hl=0; });
+    const P=[['머리뼈','뇌를 보호',['skull',502,92],[1010,95],120,-10],['목뼈','',['body',446,335],[-60,300],-150,10],['갈비뼈','심장과 폐 보호',['body',590,500],[1030,350],170,-10],['척추뼈','몸을 지탱',['body',444,790],[-110,640],-190,30],['팔뼈','',['fR',742,850],[1040,790],130,20],['다리뼈','길고 두꺼운 막대 모양',['sL',322,1640],[-90,1560],-190,0]];
+    this.partLabels=P.map(([n,s,p,at,dx,dy])=>{ const L=this.addLabel({html:n+(s?`<small>${s}</small>`:''),cls:'bone',pos:()=>this.on(...p),dx,dy}); L.home=at; L.at=at; L.part=n; return L; });
+    this.click=e=>this.onClick(e); this.hover=e=>{ const h=this.pick(e); this.canvas.style.cursor=h?'pointer':'default'; this.hov=h&&h.part||null; };
+    this.setHud(HUD_BONE);
   }
-  pickables(){ return this.opt.muscles? [...this.B.pick,...this.B.muscles.map(m=>m.mesh)] : this.B.pick; }
-  setOpt(k,v){ this.opt[k]=v;
-    if(k==='muscles') this.B.muscles.forEach(m=>m.mesh.visible=v);
-    if(k==='labels') this.partLabels.forEach(l=>l.show=v&&this.mode!=='quiz');
-    if(k==='organs'||k==='muscles') this.refreshSee(); }
-  refreshSee(){ const B=this.B; const sel=this.sel; const org=this.opt.organs;
-    const skullSee=org||sel==='머리뼈', ribSee=org||sel==='갈비뼈';
-    setOpacity(B.mats['머리뼈'],skullSee?.28:1); setOpacity(B.mats['갈비뼈'],ribSee?.3:1);
-    B.organs.brain.visible=skullSee; B.organs.heart.visible=ribSee; B.organs.lungs.forEach(l=>l.visible=ribSee);
-    const mOp=this.opt.muscles&&(skullSee||ribSee)?.55:1; B.muscles.forEach(m=>{ m.mat.transparent=mOp<1; m.mat.opacity=mOp; m.mat.depthWrite=mOp>=1; }); }
-  select(part){ this.sel=part; for(const [p,ms] of Object.entries(this.B.mats)) ms.forEach(m=>{ m.emissive.set(p===part?'#ffb000':'#000'); m.emissiveIntensity=p===part?.32:0; }); this.refreshSee(); }
-  setMode(m){ this.mode=m; this.select(null); this.partLabels.forEach(l=>l.show=this.opt.labels&&m!=='quiz'); if(m==='quiz') this.startQuiz(); else { this.setHud('<span class="chip">👆 뼈를 눌러 보세요 · 드래그하면 빙글 돌아가요</span>'); renderInfo(null); } }
+  /* 관절: 위 마디를 따라 회전한 행렬 */
+  solve(){ const M=this.M={}; const p=this.pose; for(const k in K_IN){ const [x,y]=K_PIV[k], m=K_IN[k]?new DOMMatrix(M[K_IN[k]]):new DOMMatrix(); m.translateSelf(x,y).rotateSelf(p[k]).translateSelf(-x,-y); M[k]=m; }
+    const f=(k,x)=>{ const q=M[k]; return q.b*x+q.d*2030+q.f; }; const dy=2030-Math.max(f('sL',300),f('sR',611))-this.jump; for(const k in M) M[k].f+=dy; }
+  on(k,x,y){ const m=this.M[k]; return [m.a*x+m.c*y+m.e,m.b*x+m.d*y+m.f]; }
+  dist(m){ const a=this.on(...m.a),b=this.on(...m.b); return Math.hypot(a[0]-b[0],a[1]-b[1]); }
+  setOpt(k,v){ this.opt[k]=v; if(k==='labels') this.partLabels.forEach(l=>l.show=v&&this.mode!=='quiz'); }
+  select(p){ this.sel=p; this.partLabels.forEach(l=>l.el.classList.toggle('sel',l.part===p)); }
+  setMode(m){ this.mode=m; this.select(null); this.partLabels.forEach(l=>l.show=this.opt.labels&&m!=='quiz'); if(m==='quiz') this.startQuiz(); else { this.setHud(HUD_BONE); renderInfo(null); } }
   startQuiz(){ this.q={list:[...QUIZ_PARTS].sort(()=>Math.random()-.5),i:0,ok:0,miss:0}; this.showQ(); }
   showQ(){ const q=this.q; if(q.i>=q.list.length){ renderQuizEnd(q); this.setHud('<span class="chip big">🎉 6개 뼈를 모두 찾았어요!</span>'); SFX.yay(); return; } renderQuiz(q); this.setHud(`<span class="chip big">🎯 <b>${q.list[q.i]}</b>를 찾아 눌러 보세요!</span>`); }
-  onClick(e){ const h=this.pick(e,this.pickables());
-    if(!h){ if(this.mode==='explore'){ this.select(null); renderInfo(null);} return; }
-    const mus=h.object.userData.muscle; const part=h.object.userData.part;
-    if(this.mode==='quiz'){ if(!part) return; const q=this.q; const tgt=q.list[q.i];
-      if(part===tgt){ SFX.ok(); q.ok++; q.i++; this.select(part); this.toast(`⭕ 딩동댕! <b>${part}</b>를 찾았어요`); setTimeout(()=>{ if(this.mode==='quiz'){ this.select(null); this.showQ(); } },900); }
-      else { SFX.no(); q.miss++; this.flash(part); this.toast(`앗! 그건 <b>${part}</b>예요. 다시 찾아볼까요?`); }
-      return; }
-    if(mus){ SFX.pop(); this.select(null); renderMuscleInfo(mus.name); this.flashMuscle(mus); return; }
-    SFX.pop(); this.select(part); renderInfo(part);
-    if(part==='머리뼈') this.toast('머리뼈가 투명해지면서 속의 <b>뇌</b>가 보여요!');
-    if(part==='갈비뼈') this.toast('갈비뼈 속에서 <b>심장</b>과 <b>폐</b>가 보여요! 심장이 쿵쿵 뛰어요');
-  }
-  flash(part){ const ms=this.B.mats[part]||[]; ms.forEach(m=>{ m.emissive.set('#ff2020'); m.emissiveIntensity=.4; }); setTimeout(()=>ms.forEach(m=>{ m.emissiveIntensity=0; m.emissive.set('#000'); }),500); }
-  flashMuscle(M){ M.hl=.6; setTimeout(()=>M.hl=0,700); }
-  play(name){ if(name==='bad'){ this.anim={t:0,lastT:0}; this.racket.visible=true; this.shuttle.visible=true; if(!this.opt.muscles){ this.setOpt('muscles',true); syncToggle('muscles',true); } if(this.fit!==this.FIT_BAD){ if(this._w) this.tweenFit(this.FIT_BAD); else this.fit=this.FIT_BAD; } this.setHud('<span class="chip big">🏸 근육이 줄어들 때 빨갛게 빛나요!</span>'); }
-    else { this.anim={t:0,to:'stand',from:{...this.pose},once:true}; this.racket.visible=false; this.shuttle.visible=false; this.ring.visible=false; if(this.fit!==this.FIT_STAND){ if(this._w) this.tweenFit(this.FIT_STAND); else this.fit=this.FIT_STAND; } } }
-  update(dt,T){ const B=this.B;
-    if(this.anim){ const a=this.anim;
-      if(a.once){ a.t+=dt; const k=clamp(a.t/.7,0,1); this.pose=mixPose(a.from,STAND,ease(k)); if(k>=1) this.anim=null; }
-      else { a.t+=dt*this.spd; const tt=a.t%BAD_DUR; this.pose=samplePose(BAD,tt); this.updateShuttle(tt);
-        if(a.lastT<1.14&&tt>=1.14) SFX.swish(); if(a.lastT<T_HIT&&tt>=T_HIT){ SFX.hit(); this.toast('🏸 팡! 팔 바깥쪽 근육이 줄어들며 팔이 쭉 펴졌어요',1500); } a.lastT=tt; }
-      applyPose(B,this.pose); }
-    const beat=1+.08*Math.max(0,Math.sin(T*7.5))**8; B.organs.heart.scale.setScalar(beat);
-    B.organs.lungs.forEach(l=>{ const b=1+.03*Math.sin(T*1.6); l.scale.set(.06*.95*b,.06*1.75*b,.06*1.05*b); });
-    if(this.sel||this.hov){ for(const [p,ms] of Object.entries(B.mats)){ if(p===this.sel){ ms.forEach(m=>m.emissiveIntensity=.22+.12*Math.sin(T*6)); } else if(p===this.hov&&this.mode!=='quiz'){ ms.forEach(m=>{ m.emissive.set('#ffb000'); m.emissiveIntensity=.12; }); } else if(this.mode!=='quiz'){ ms.forEach(m=>{ if(m.emissiveIntensity>0&&p!==this.sel){ m.emissiveIntensity=0; } }); } } }
-    this.scene.updateMatrixWorld(); if(this.opt.muscles) B.muscles.forEach(m=>m.update(dt));
-  }
-  updateShuttle(tt){ const s=this.shuttle, C=this.hitPos, v=V3(), Y=V3(0,1,0);
-    if(tt<T_HIT){ const k=T_HIT-tt; s.visible=k<1.0; s.position.set(C.x+.1*k,C.y+1.25*k,C.z+.02+.55*k); s.quaternion.setFromUnitVectors(Y,v.set(.1,1.25,.55).normalize()); this.ring.visible=false; }
-    else { const k=tt-T_HIT; s.visible=k<.75; s.position.set(C.x+.3*k,C.y-1.3*k-1.3*k*k,C.z+4.4*k); s.quaternion.setFromUnitVectors(Y,v.set(-.3,1.3+2.6*k,-4.4).normalize());
-      const r=this.ring; r.visible=k<.28; if(r.visible){ r.position.copy(C); r.lookAt(this.camera.position); r.scale.setScalar(1+k*14); r.material.opacity=.9*(1-k/.28); } } }
+  pick(e){ const P=this.toImg(e), inv=(k)=>{ const q=this.M[k].inverse(); return [q.a*P[0]+q.c*P[1]+q.e,q.b*P[0]+q.d*P[1]+q.f]; };
+    if(this.mu>.5&&this.mode!=='quiz') for(let i=this.mus.length-1;i>=0;i--){ const m=this.mus[i]; if(m.path&&this.hit(m.path,P)) return {mus:m}; }
+    const pad=22; for(const n of ['머리뼈','목뼈','척추뼈','갈비뼈','팔뼈','다리뼈']) for(const [k,poly,path] of K_PART[n]){ const q=inv(k); if(path){ if(this.hit(path,q)) return {part:n}; } else { const b=K_BOX[K_IMG[k]]; if(q[0]>b[0]-pad&&q[0]<b[0]+b[2]+pad&&q[1]>b[1]-8&&q[1]<b[1]+b[3]+8) return {part:n}; } } return null; }
+  hit(path,q){ const g=this.g; g.save(); g.setTransform(1,0,0,1,0,0); const r=g.isPointInPath(path,q[0],q[1]); g.restore(); return r; }
+  onClick(e){ const h=this.pick(e); if(!h){ if(this.mode==='explore'){ this.select(null); renderInfo(null); } return; } const part=h.part;
+    if(this.mode==='quiz'){ if(!part) return; const q=this.q,t=q.list[q.i]; if(!t) return;
+      if(part===t){ SFX.ok(); q.ok++; q.i++; this.select(part); this.toast(`⭕ 딩동댕! <b>${part}</b>를 찾았어요`); setTimeout(()=>{ if(this.mode==='quiz'){ this.select(null); this.showQ(); } },900); }
+      else { SFX.no(); q.miss++; this.fl={p:part,t:.5}; this.toast(`앗! 그건 <b>${part}</b>예요. 다시 찾아볼까요?`); } return; }
+    if(h.mus){ SFX.pop(); this.select(null); renderMuscleInfo(h.mus.n); this.mus.forEach(m=>{ if(m.n===h.mus.n) m.hl=1; }); return; }
+    SFX.pop(); this.select(part); renderInfo(part); if(part==='머리뼈') this.toast('머리뼈가 투명해지면서 속의 <b>뇌</b>가 보여요!'); if(part==='갈비뼈') this.toast('갈비뼈 속에서 <b>심장</b>과 <b>폐</b>가 보여요! 심장이 쿵쿵 뛰어요'); }
+  play(n){ if(n==='bad'){ this.anim={t:0,lastT:0}; if(!this.opt.muscles){ this.setOpt('muscles',true); syncToggle('muscles',true); } if(this.fit!==this.FIT_BAD) this.tweenFit(this.FIT_BAD); this.setHud('<span class="chip big">🏸 근육이 줄어들 때 빨갛게 빛나요!</span>'); }
+    else { this.anim={t:0,once:true,from:{...this.pose}}; if(this.mode!=='quiz') this.setHud(HUD_BONE); if(this.fit!==this.FIT_STAND) this.tweenFit(this.FIT_STAND); } }
+  update(dt,T){ const a=this.anim; this.bad=null; if(a){ if(a.once){ a.t+=dt; const k=clamp(a.t/.7,0,1); this.pose=mixP(a.from,K_STAND,ease(k)); this.jump*=1-k; if(k>=1) this.anim=null; }
+      else { a.t+=dt*this.spd; const t=a.t%2.6; this.pose=kPose(t); const u=(t-.94)/(1.6-.94); this.jump=u>0&&u<1?4*u*(1-u)*230:0; this.bad=t; if(a.lastT<1.1&&t>=1.1) SFX.swish(); if(a.lastT<T_HIT&&t>=T_HIT){ SFX.hit(); this.toast('🏸 팡! 팔 바깥쪽 근육이 줄어들며 팔이 쭉 펴졌어요',1500); } a.lastT=t; } }
+    if(this.bad!==null){ const p=this.pose,j=this.jump; this.pose=kPose(T_HIT); this.jump=230; this.solve(); this.hitP=this.on('fL',...RK(395)); this.pose=p; this.jump=j; }
+    this.solve(); this.mu+=((this.opt.muscles?1:0)-this.mu)*Math.min(1,dt*7);
+    for(const m of this.mus){ const l=this.dist(m), v=(m.l-l)/Math.max(dt*(this.bad===null?1:this.spd),1e-3)/m.L0; m.l=l; const on=this.bad!==null?clamp(v*.55,0,1):0; m.act+=(on-m.act)*Math.min(1,dt*(on>m.act?18:5)*(this.spd<1?.6:1)); m.hl=Math.max(0,m.hl-dt*1.3); }
+    const mv=!!a; this.partLabels.forEach(l=>{ l.at=mv?null:l.home; l.show=this.opt.labels&&this.mode!=='quiz'&&this.bad===null; }); if(this.fl&&(this.fl.t-=dt)<=0) this.fl=null; }
+  im(n){ const i=picImg('k_'+n); return i.complete&&i.naturalWidth?i:null; }
+  col(n,c){ const k=n+c; if(this.tint[k]) return this.tint[k]; const i=this.im(n); if(!i) return null; const v=document.createElement('canvas'); v.width=i.naturalWidth; v.height=i.naturalHeight; const x=v.getContext('2d'); x.drawImage(i,0,0); x.globalCompositeOperation='source-atop'; x.fillStyle=c; x.fillRect(0,0,v.width,v.height); return this.tint[k]=v; }
+  part(g,k,a=1,clip=null,rule){ const n=K_IMG[k],i=this.im(n); if(!i) return; const b=K_BOX[n],m=this.M[k]; g.save(); g.transform(m.a,m.b,m.c,m.d,m.e,m.f); if(clip) g.clip(clip,rule||'nonzero'); g.globalAlpha=a; g.drawImage(i,b[0],b[1],b[2],b[3]); g.restore(); }
+  glowPart(g,name,c,a){ for(const [k,poly,path] of K_PART[name]){ const n=K_IMG[k],i=this.col(n,c); if(!i) continue; const b=K_BOX[n],m=this.M[k]; g.save(); g.transform(m.a,m.b,m.c,m.d,m.e,m.f); if(path) g.clip(path); g.globalAlpha=a; g.drawImage(i,b[0],b[1],b[2],b[3]); g.restore(); } }
+  draw(g,T){ const org=this.opt.organs, sk=org||this.sel==='머리뼈', rb=org||this.sel==='갈비뼈'; const E=this._e||(this._e={s:0,r:0}); E.s+=((sk?1:0)-E.s)*.12; E.r+=((rb?1:0)-E.r)*.12;
+    const sx=455, sh=1-this.jump/900; g.fillStyle='rgba(120,95,60,.16)'; g.beginPath(); g.ellipse(sx,2038,330*sh,26*sh,0,0,7); g.fill();
+    for(const k of ['sL','sR','tL','tR','fR','uR']) this.part(g,k);
+    if(this.bad!==null&&this.bad<T_HIT) this.shuttle(g); 
+    if(E.r<.02) this.part(g,'body'); else { if(!this._out){ const o=new Path2D(); o.rect(-3000,-3000,8000,8000); o.addPath(RIB_P); this._out=o; } this.part(g,'body',1,this._out,'evenodd'); this.chest(g,T,E.r); this.part(g,'body',1-E.r*.66,RIB_P); }
+    if(E.s>.02) this.brain(g,E.s); this.part(g,'skull',1-E.s*.68);
+    this.part(g,'fL'); this.part(g,'uL'); if(this.bad!==null) this.racket(g);
+    const y=.5+.18*Math.sin(T*6); if(this.sel) this.glowPart(g,this.sel,'rgba(255,186,0,.75)',y); if(this.hov&&this.hov!==this.sel&&this.mode!=='quiz') this.glowPart(g,this.hov,'rgba(255,186,0,.75)',.28); if(this.fl) this.glowPart(g,this.fl.p,'rgba(255,40,40,.8)',.75);
+    if(this.mu>.02){ g.save(); const see=1-.5*Math.max(E.s,E.r); for(const m of this.mus) this.muscle(g,m,this.mu*see); g.restore(); if(this.bad!==null) this.racket(g,true); }
+    if(this.bad!==null&&this.bad>=T_HIT) this.shuttle(g); }
+  muscle(g,m,al){ const a=this.on(...m.a), b=this.on(...m.b), dx=b[0]-a[0], dy=b[1]-a[1], L=Math.hypot(dx,dy)||1, nx=-dy/L, ny=dx/L, sq=clamp(Math.sqrt(m.L0/L),.82,1.34), W=m.w*sq*(1+.12*m.act), cv=m.c*sq; const N=18, l=[], r=[]; const f=t=>Math.pow(Math.sin(Math.PI*clamp(t,.004,.996)),.72);
+    const at=(t,o)=>{ const c=cv*4*t*(1-t); return [a[0]+dx*t+nx*(-c+o),a[1]+dy*t+ny*(-c+o)]; };
+    for(let i=0;i<=N;i++){ const t=i/N, w=W/2*f(t)+3; l.push(at(t,-w)); r.push(at(t,w)); }
+    const p=new Path2D(); l.forEach((q,i)=>i?p.lineTo(...q):p.moveTo(...q)); r.reverse().forEach(q=>p.lineTo(...q)); p.closePath(); m.path=p; const c0=at(.5,-W/2), c1=at(.5,W/2), G=g.createLinearGradient(...c0,...c1); G.addColorStop(0,'#8e2227'); G.addColorStop(.35,'#d25a52'); G.addColorStop(.55,'#e27a6c'); G.addColorStop(1,'#96262b');
+    g.globalAlpha=al; const h=Math.max(m.act,m.hl*.9); if(h>.05){ g.save(); g.shadowColor='#ff2a10'; g.shadowBlur=60*h*this.v.s*2; g.fillStyle='#ff3a20'; g.fill(p); g.restore(); }
+    g.fillStyle=G; g.fill(p); g.save(); g.clip(p); g.lineWidth=2; for(let k=-4;k<=4;k++){ g.strokeStyle=k%2?'rgba(110,20,28,.5)':'rgba(255,205,192,.5)'; g.beginPath(); for(let i=0;i<=N;i++){ const t=i/N,q=at(t,W/2*f(t)*k/4.6); i?g.lineTo(...q):g.moveTo(...q); } g.stroke(); }
+    for(const [q,z] of [[a,.17],[b,.83]]){ const e=at(z,0), t=g.createLinearGradient(q[0],q[1],e[0],e[1]); t.addColorStop(0,'rgba(246,234,214,1)'); t.addColorStop(.45,'rgba(246,234,214,.9)'); t.addColorStop(1,'rgba(246,234,214,0)'); g.fillStyle=t; g.fill(p); }
+    if(m.n==='배 근육'){ g.strokeStyle='rgba(248,236,216,.85)'; g.lineWidth=5; for(const t of [.26,.45,.64]){ g.beginPath(); g.moveTo(...at(t,-W)); g.lineTo(...at(t,W)); g.stroke(); } }
+    if(h>.03){ g.globalAlpha=al*h*.55; g.fillStyle='#ff2a14'; g.fill(p); } g.restore(); g.globalAlpha=al; g.lineWidth=3; g.strokeStyle='#6d1f1c'; g.stroke(p); g.globalAlpha=1; }
+  /* 갈비뼈 속의 폐와 심장, 머리뼈 속의 뇌 */
+  chest(g,T,a){ const lu=picImg('lung'), he=picImg('circ'), m=this.M.body; g.save(); g.transform(m.a,m.b,m.c,m.d,m.e,m.f); g.globalAlpha=a; const S=window.SHAPES||{}, path=(q,k)=>{ const c='_p'+k; if(this[c]) return this[c]; const p=new Path2D(); (q||[]).forEach(z=>p.addPath(POLY(z))); return this[c]=p; };
+    if(lu.complete&&lu.naturalWidth&&S.lung){ const s=.55*(1+.02*Math.sin(T*1.6)); g.save(); g.translate(455,562); g.scale(s,s*.92); g.translate(-668,-1060); g.clip(path([...S.lung['폐'].filter(q=>q.length>30),...S.lung['숨관가지']],'l')); g.drawImage(lu,0,0); g.restore(); }
+    if(he.complete&&he.naturalWidth&&S.circ){ const b=.72*(1+.07*Math.pow(Math.max(0,Math.sin(T*7.5)),8)); g.save(); g.translate(472,540); g.scale(b,b); g.translate(-628,-680); g.clip(path(S.circ['심장'],'h')); g.drawImage(he,0,0); g.restore(); } g.restore(); }
+  brain(g,a){ const m=this.M.skull; g.save(); g.transform(m.a,m.b,m.c,m.d,m.e,m.f); g.globalAlpha=a; const p=this._br||(this._br=new Path2D('M455 58C420 46 392 62 386 88C370 104 374 134 392 142C404 160 432 160 446 150L455 152L464 150C478 160 506 160 518 142C536 134 540 104 524 88C518 62 490 46 455 58Z')); const G=g.createLinearGradient(380,50,530,160); G.addColorStop(0,'#f6b9b2'); G.addColorStop(1,'#d98683'); g.fillStyle=G; g.fill(p); g.strokeStyle='#a4544f'; g.lineWidth=3.5; g.stroke(p); g.lineWidth=2.6; g.stroke(new Path2D('M455 58V152M438 70C420 72 424 90 408 88M440 96C420 94 424 114 400 112M438 124C424 118 414 134 402 128M472 70C490 72 486 90 502 88M470 96C490 94 486 114 510 112M472 124C486 118 496 134 508 128')); g.restore(); }
+  /* 라켓과 셔틀콕 */
+  racket(g,grip){ const m=this.M.fL,k=RK_A; g.save(); g.transform(m.a,m.b,m.c,m.d,m.e,m.f); g.translate(132,1062); g.rotate(k);
+    if(!grip){ g.strokeStyle='#8f98a3'; g.lineWidth=9; g.beginPath(); g.moveTo(0,60); g.lineTo(0,285); g.stroke(); g.lineWidth=2; g.strokeStyle='rgba(120,130,145,.75)'; g.save(); g.beginPath(); g.ellipse(0,395,88,112,0,0,7); g.fillStyle='rgba(255,255,255,.35)'; g.fill(); g.clip(); for(let i=-96;i<=96;i+=16){ g.beginPath(); g.moveTo(i,270); g.lineTo(i,520); g.stroke(); } for(let i=280;i<=515;i+=16){ g.beginPath(); g.moveTo(-95,i); g.lineTo(95,i); g.stroke(); } g.restore(); g.lineWidth=11; g.strokeStyle='#2f66c9'; g.beginPath(); g.ellipse(0,395,88,112,0,0,7); g.stroke(); g.lineWidth=3; g.strokeStyle='#9fc0f7'; g.beginPath(); g.ellipse(-3,393,88,112,0,2.4,4.2); g.stroke(); }
+    if(!grip){ g.lineWidth=22; g.strokeStyle='#2f66c9'; g.beginPath(); g.moveTo(0,-46); g.lineTo(0,74); g.stroke(); } g.restore(); }
+  shuttle(g){ const t=this.bad,H=this.hitP; if(!H) return; let x,y,s,r; if(t<T_HIT){ const k=T_HIT-t; if(k>.95) return; x=H[0]+520*k; y=H[1]-560*k-150*k*k; s=1.5; r=Math.atan2(560,520)+Math.PI; } else { const k=t-T_HIT; if(k>.7) return; x=H[0]+1700*k; y=H[1]+500*k+1300*k*k; s=1.5+3*k; r=Math.atan2(500+2600*k,1700); if(k<.26){ g.strokeStyle=`rgba(255,196,30,${.95*(1-k/.26)})`; g.lineWidth=16; g.beginPath(); g.arc(H[0],H[1],70+520*k,0,7); g.stroke(); } }
+    g.save(); g.translate(x,y); g.rotate(r); g.scale(s,s); g.fillStyle='#fff'; g.strokeStyle='#8a94a3'; g.lineWidth=2.5; g.beginPath(); g.moveTo(0,-13); g.lineTo(-62,-32); g.lineTo(-62,32); g.lineTo(0,13); g.closePath(); g.fill(); g.stroke(); g.lineWidth=1.6; for(const q of [-18,-6,6,18]){ g.beginPath(); g.moveTo(0,q*.6); g.lineTo(-62,q*1.4); g.stroke(); } g.fillStyle='#f4e3c0'; g.strokeStyle='#9b7b46'; g.lineWidth=2.5; g.beginPath(); g.arc(4,0,16,0,7); g.fill(); g.stroke(); g.restore(); }
 }
+const HUD_BONE='<span class="chip">👆 뼈를 눌러 보세요</span>';
+const RK_A=Math.atan2(206-150,1008-740); const RK=d=>[132-Math.sin(RK_A)*d,1062+Math.cos(RK_A)*d];
 function makeShuttle(){ const g=new THREE.Group(); g.add(sph(.014,new THREE.MeshStandardMaterial({color:'#fff8ee',roughness:.4}),0,0,0)); const c=new THREE.Mesh(new THREE.ConeGeometry(.034,.07,14,1,true),new THREE.MeshStandardMaterial({color:'#ffffff',roughness:.6,side:THREE.DoubleSide,transparent:true,opacity:.92})); c.position.y=.045; c.rotation.x=Math.PI; g.add(c); return g; }
 
 /* ==================================================================
@@ -1359,10 +1378,10 @@ window.addEventListener('hashchange',()=>{ const h=location.hash.slice(1); if(h&
 
 /* ---------- 정보 카드 ---------- */
 function renderInfo(part){ const el=$('#skInfo'); if(!el) return;
-  if(!part){ el.innerHTML='<div class="sub">👆 3D 뼈를 눌러 보세요!</div><div class="muted">이름과 생김새, 하는 일을 알려 줄게요. <b>머리뼈</b>나 <b>갈비뼈</b>를 누르면 그 속에 숨은 기관도 보여요.</div>'; return; }
+  if(!part){ el.innerHTML='<div class="sub">👆 뼈를 눌러 보세요!</div><div class="muted">이름과 생김새, 하는 일을 알려 줄게요. <b>머리뼈</b>나 <b>갈비뼈</b>를 누르면 그 속에 숨은 기관도 보여요.</div>'; return; }
   const I=PART_INFO[part]; el.innerHTML=`<h3>${part}</h3><span class="tagline">${I.tag}</span><dl><dt>생김새</dt><dd>${I.look}</dd><dt>하는 일</dt><dd>${I.job}</dd></dl>${I.fact?`<div class="fact">${I.fact}</div>`:''}`; }
 function renderMuscleInfo(name){ const el=$('#skInfo'); el.innerHTML=`<h3 style="color:#b3192a">${name}</h3><span class="tagline" style="background:#ffe8ea;color:#b3192a">근육</span><dl><dt>있는 곳</dt><dd>뼈에 연결되어 있어요.</dd><dt>하는 일</dt><dd>근육이 <b>줄어들거나 늘어나면서</b> 뼈를 움직여요.</dd></dl><div class="fact">🏸 [배드민턴 치기]를 누르면 근육이 줄어들 때 빨갛게 빛나요!</div>`; }
-function renderQuiz(q){ $('#skInfo').innerHTML=`<div class="qz">🎯 3D 몸에서 <b>${q.list[q.i]}</b>를 찾아 눌러 보세요!</div><div class="dots">${q.list.map((p,i)=>`<i class="${i<q.i?'ok':''}">${i<q.i?'✓':i+1}</i>`).join('')}</div><div class="muted" style="margin-top:6px">틀린 횟수: ${q.miss}</div>`; }
+function renderQuiz(q){ $('#skInfo').innerHTML=`<div class="qz">🎯 그림에서 <b>${q.list[q.i]}</b>를 찾아 눌러 보세요!</div><div class="dots">${q.list.map((p,i)=>`<i class="${i<q.i?'ok':''}">${i<q.i?'✓':i+1}</i>`).join('')}</div><div class="muted" style="margin-top:6px">틀린 횟수: ${q.miss}</div>`; }
 function renderQuizEnd(q){ $('#skInfo').innerHTML=`<div class="qz">🎉 <b>6개</b> 뼈를 모두 찾았어요!</div><div class="muted">틀린 횟수 ${q.miss}번 · ${q.miss===0?'완벽해요! 뼈 박사 🦴':'잘했어요! 한 번 더 도전?'}</div><button class="btn main" style="width:100%;margin-top:10px" id="qAgain">🔁 다시 도전</button>`; $('#qAgain').onclick=()=>getScene('skeleton').startQuiz(); }
 renderInfo(null);
 function syncToggle(k,v){ const b=$(`.tg[data-t="${k}"]`); b&&b.classList.toggle('on',v); }
@@ -1376,7 +1395,7 @@ $$('#skMode button').forEach(b=>b.onclick=()=>{ $$('#skMode button').forEach(x=>
 $$('.tg[data-t]').forEach(b=>b.onclick=()=>{ const v=!b.classList.contains('on'); b.classList.toggle('on',v); getScene('skeleton').setOpt(b.dataset.t,v); SFX.tick(); });
 $('#skBad').onclick=()=>{ const s=getScene('skeleton'); s._userBad=true; s.play('bad'); };
 $('#skSlow').onclick=e=>{ const b=e.currentTarget, v=!b.classList.contains('on'); b.classList.toggle('on',v); getScene('skeleton').spd=v?.3:1; SFX.tick(); };
-$('#skStand').onclick=()=>{ const s=getScene('skeleton'); s._userBad=false; s.play('stand'); s.setHud('<span class="chip">👆 뼈를 눌러 보세요 · 드래그하면 빙글 돌아가요</span>'); };
+$('#skStand').onclick=()=>{ const s=getScene('skeleton'); s._userBad=false; s.play('stand'); s.setHud(HUD_BONE); };
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-arm]'); if(!b||b.tagName==='INPUT') return; const sc=getScene('arm'); const a=b.dataset.arm;
   if(a==='bend') sc.bend(); if(a==='straight') sc.straight(); if(a==='swing') sc.swing();
   if(a==='skin'){ const v=!b.classList.contains('on'); b.classList.toggle('on',v); sc.setSkin(v); if(curPage!=='lab-1') sc._skinBook=v; } });
