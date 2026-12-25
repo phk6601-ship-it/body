@@ -184,20 +184,22 @@ textarea:focus{outline:none;border-color:var(--lab)}
 }
 @media (max-width: 640px){ .unit .num{display:none} .tab .pg{display:none} .toc span{display:none} }
 </style>
+<link rel="stylesheet" href="../common/theme.css">
 <script src="../common/shapes.js"></script>
 <script src="../common/pic.js"></script>
 <script src="../common/mouth.js"></script>
 </head>
-<body>
+<body class="l2">
 <header class="top">
-  <a class="toc" href="../">📚<span> 목차</span></a>
+  <a class="toc" href="../"><i class="eye"></i>목차</a>
   <div class="unit">
-    <div class="num">2</div>
+    <div class="num">02</div>
+    <img class="uicon" src="../common/img/t_apple.webp" alt="">
     <div><h1>우리가 먹은 음식물은 어떻게 될까?</h1><small>4. 우리 몸의 구조와 기능 · 소화기관</small></div>
   </div>
   <nav class="tabs">
-    <button class="tab on" data-view="book">📘 과학 교과서<span class="pg">92~93쪽</span></button>
-    <button class="tab" data-view="lab">📗 실험관찰<span class="pg">54~55쪽</span></button>
+    <button class="tab on" data-view="book"><b>교과서</b><span class="pg">92~93쪽</span></button>
+    <button class="tab" data-view="lab"><b>실험관찰</b><span class="pg">54~55쪽</span></button>
   </nav>
   <button class="icobtn" id="soundBtn" title="소리 켜기/끄기">🔊</button>
   <button class="icobtn" id="fsBtn" title="전체 화면">⛶</button>

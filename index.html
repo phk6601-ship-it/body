@@ -23,8 +23,8 @@ main{flex:1;width:100%;max-width:1840px;margin:0 auto;padding:clamp(14px,2.4vh,4
 .mascot{display:block;width:100%;max-width:min(430px,48vh);height:auto;margin:clamp(10px,2.4vh,30px) 0 0}
 .right-panel{display:flex;flex-direction:column;gap:clamp(11px,1.7vh,20px)}
 .lesson-card{position:relative;display:grid;grid-template-columns:18px auto 74px 1fr auto 18px;align-items:center;gap:clamp(12px,1.3vw,22px);border:3px solid var(--ink);border-radius:60px;padding:clamp(9px,1.25vh,18px) 24px;transition:transform .16s cubic-bezier(.2,.8,.3,1)}
-.lesson-card:hover{transform:translateX(6px)}
-.lesson-card:active{transform:translateX(3px)}
+.lesson-card:hover{transform:translateY(-3px)}
+.lesson-card:active{transform:none}
 [data-color=white]{background:#fff}[data-color=apricot]{background:var(--apricot)}[data-color=pink]{background:var(--pink)}[data-color=sky]{background:var(--sky)}[data-color=mint]{background:var(--mint)}
 .eyelet{width:18px;height:18px;border-radius:50%;border:3px solid var(--ink);background:var(--butter)}
 .lesson-num{font-family:'Jua',sans-serif;font-size:clamp(26px,2vw,34px);color:rgba(34,34,34,.62);min-width:2.1em;padding-right:clamp(12px,1.2vw,20px);border-right:2px solid rgba(34,34,34,.28);line-height:1.3}
@@ -37,16 +37,16 @@ main{flex:1;width:100%;max-width:1840px;margin:0 auto;padding:clamp(14px,2.4vh,4
 .tag-row{display:none;flex-wrap:wrap;gap:6px;margin-top:8px}
 .tag{font-size:13px;font-weight:700;padding:2px 11px;border-radius:999px;background:rgba(255,255,255,.8);border:2px solid var(--ink)}
 .page-col{position:relative;z-index:1;display:flex;flex-direction:column;gap:7px}
-.page-badge{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:158px;min-height:38px;padding:4px 14px;border-radius:999px;border:2.5px solid var(--ink);font-size:14px;font-weight:700;transition:background .15s}
+.page-badge{display:flex;align-items:center;justify-content:space-between;gap:12px;width:188px;min-height:38px;padding:4px 14px;border-radius:999px;border:2.5px solid var(--ink);font-size:14px;font-weight:700;transition:background .15s}
 .page-badge b{font-family:'Jua',sans-serif;font-weight:400;font-size:16px}
 .textbook{background:#efe6ff}.lab{background:#d8f5e3}.textbook:hover{background:#dcc9ff}.lab:hover{background:#aeeac5}
 a:focus-visible{outline:4px solid #2f7fd0;outline-offset:3px}.lesson-body h2 a:focus-visible{outline:none}.lesson-body h2 a:focus-visible::after{outline:4px solid #2f7fd0;outline-offset:3px}
 .bottom-strip{height:18px;background:var(--bottom-bar);border-top:3px solid var(--ink)}
 @media (min-height:1230px) and (min-width:1020px){.tag-row{display:flex}}
-@media (max-width:1240px){.icon-badge{width:60px;height:60px}.lesson-card{grid-template-columns:18px auto 60px 1fr auto 18px;padding-inline:18px}.page-badge{min-width:140px;font-size:13px}}
+@media (max-width:1240px){.icon-badge{width:60px;height:60px}.lesson-card{grid-template-columns:18px auto 60px 1fr auto 18px;padding-inline:18px}.page-badge{width:166px;font-size:13px}}
 @media (max-width:1020px){main{grid-template-columns:1fr;align-items:start}.left-panel{display:grid;grid-template-columns:1fr minmax(180px,38%);column-gap:20px;align-items:center}.left-panel>*{grid-column:1;justify-self:start}.mascot{grid-column:2;grid-row:1/4;margin:0}.page-badge{min-height:44px}}
 @media (max-width:640px){.tabs{height:46px;padding-right:0}.tabs svg{width:330px;height:26px}.bar{height:46px;font-size:16px}.left-panel{display:block}.main-title{font-size:44px}.mascot{max-width:270px;margin:14px auto 0}
-.lesson-card{grid-template-columns:auto 52px 1fr;border-radius:32px;gap:12px;padding:14px 16px}.eyelet{display:none}.icon-badge{width:52px;height:52px}.icon-badge svg{width:52px;height:52px}.lesson-num{font-size:24px;padding-right:10px}.lesson-body h2{font-size:20px}.lesson-body h2 a::after{border-radius:32px}.lesson-body p{display:none}.page-col{grid-column:1/-1;flex-direction:row}.page-badge{flex:1;min-width:0}}
+.lesson-card{grid-template-columns:auto 52px 1fr;border-radius:32px;gap:12px;padding:14px 16px}.eyelet{display:none}.icon-badge{width:52px;height:52px}.icon-badge svg{width:52px;height:52px}.lesson-num{font-size:24px;padding-right:10px}.lesson-body h2{font-size:20px}.lesson-body h2 a::after{border-radius:32px}.lesson-body p{display:none}.page-col{grid-column:1/-1;flex-direction:row}.page-badge{flex:1;width:auto;min-width:0}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -91,7 +91,7 @@ a:focus-visible{outline:4px solid #2f7fd0;outline-offset:3px}.lesson-body h2 a:f
       </article>
       <article class="lesson-card" data-color="mint">
         <span class="eyelet"></span><span class="lesson-num">05</span>
-        <div class="icon-badge" aria-hidden="true"><svg viewBox="0 0 200 200" fill="none" stroke="#453a3c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M92 104c4 22 6 40 5 66M108 104c-4 22-6 40-5 66" stroke="#453a3c" stroke-width="13"/><path d="M92 104c4 22 6 40 5 66M108 104c-4 22-6 40-5 66" stroke="#f6d05f" stroke-width="5"/><path d="M62 26c-30 0-49 30-49 68 0 36 18 62 43 62 20 0 34-14 34-32 0-14-11-20-11-31 0-10 13-17 13-34 0-19-12-33-30-33Z" fill="#e88178"/><path d="M138 26c30 0 49 30 49 68 0 36-18 62-43 62-20 0-34-14-34-32 0-14 11-20 11-31 0-10-13-17-13-34 0-19 12-33 30-33Z" fill="#e88178"/><g stroke="none"><path d="M33 56c5-10 12-15 20-16" stroke="#f9b9ae" stroke-width="7"/><path d="M152 40c8 2 14 7 18 15" stroke="#f9b9ae" stroke-width="7"/><circle cx="38" cy="94" r="5.5" fill="#453a3c"/><circle cx="62" cy="94" r="5.5" fill="#453a3c"/><circle cx="138" cy="94" r="5.5" fill="#453a3c"/><circle cx="162" cy="94" r="5.5" fill="#453a3c"/><ellipse cx="30" cy="106" rx="8" ry="5" fill="#f2a0a4"/><ellipse cx="69" cy="106" rx="8" ry="5" fill="#f2a0a4"/><ellipse cx="131" cy="106" rx="8" ry="5" fill="#f2a0a4"/><ellipse cx="170" cy="106" rx="8" ry="5" fill="#f2a0a4"/></g><path d="M44 104c3 5 9 5 12 0M144 104c3 5 9 5 12 0" stroke-width="4"/><path d="M100 164c-9 10-13 15-13 20 0 7 6 11 13 11s13-4 13-11c0-5-4-10-13-20Z" fill="#fbd65b"/></svg></div>
+        <div class="icon-badge" aria-hidden="true"><img src="common/img/t_kidney.svg" alt=""></div>
         <div class="lesson-body"><h2><a href="excrete/#book-1">노폐물은 어떻게 몸 밖으로 나갈까?</a></h2><p>콩팥이 혈액 속 노폐물을 걸러 오줌을 만들고, 오줌관과 방광을 지나 몸 밖으로 내보내요.</p><div class="tag-row"><span class="tag">#배설기관</span><span class="tag">#노폐물의 여행</span><span class="tag">#생각그물</span></div></div>
         <div class="page-col"><a class="page-badge textbook" href="excrete/#book-1"><span>교과서</span><b>98~99쪽</b></a><a class="page-badge lab" href="excrete/#lab-1"><span>실험관찰</span><b>60쪽</b></a></div>
         <span class="eyelet"></span>

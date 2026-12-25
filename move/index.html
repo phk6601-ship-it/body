@@ -174,22 +174,24 @@ textarea:focus{outline:none;border-color:var(--lab)}
 .toc{display:inline-flex;align-items:center;gap:4px;text-decoration:none;color:var(--book);font-weight:900;font-size:14px;border:2px solid var(--book-l);background:#fff;border-radius:12px;padding:8px 12px;flex:none}
 @media (max-width: 640px){ .toc span{display:none} }
 </style>
+<link rel="stylesheet" href="../common/theme.css">
 <script src="../common/shapes.js"></script>
 <script src="../common/pic.js"></script>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
 </script>
 </head>
-<body>
+<body class="l1">
 <header class="top">
-  <a class="toc" href="../">📚<span> 목차</span></a>
+  <a class="toc" href="../"><i class="eye"></i>목차</a>
   <div class="unit">
-    <div class="num">1</div>
+    <div class="num">01</div>
+    <img class="uicon" src="../common/img/t_bone.webp" alt="">
     <div><h1>우리 몸은 어떻게 움직일까?</h1><small>4. 우리 몸의 구조와 기능 · 뼈와 근육</small></div>
   </div>
   <nav class="tabs">
-    <button class="tab on" data-view="book">📘 과학 교과서<span class="pg">90~91쪽</span></button>
-    <button class="tab" data-view="lab">📗 실험관찰<span class="pg">52~53쪽</span></button>
+    <button class="tab on" data-view="book"><b>교과서</b><span class="pg">90~91쪽</span></button>
+    <button class="tab" data-view="lab"><b>실험관찰</b><span class="pg">52~53쪽</span></button>
   </nav>
   <button class="icobtn" id="soundBtn" title="소리 켜기/끄기">🔊</button>
   <button class="icobtn" id="fsBtn" title="전체 화면">⛶</button>
