@@ -439,7 +439,7 @@ class DigestScene extends PicStage{
   constructor(){
     super({img:'dig',W:1460,H:1680,bg:'#f9f6eb',fit:{x:-70,y:0,w:1600,h:1690}}); this.FIT_EX=this.fit;
     this.anchors={}; const A={'입':[700,428],'식도':[728,690],'위':[872,880],'작은창자':[778,1262],'큰창자':[527,1262],'항문':[728,1536],'간':[590,880],'쓸개':[596,1006],'이자':[808,1058]};
-    const AT={'입':[196,430],'식도':[1280,520],'위':[1356,792],'작은창자':[1410,1276],'큰창자':[40,1266],'항문':[1360,1512],'간':[100,757],'쓸개':[70,1007],'이자':[1386,1040]};
+    const AT={'입':[196,430],'식도':[1280,520],'위':[1356,792],'작은창자':[1410,1276],'큰창자':[40,1266],'항문':[96,1512],'간':[100,757],'쓸개':[70,1007],'이자':[1386,1040]};
     this.L={}; for(const k in A){ this.anchors[k]=()=>this.at(...A[k]); this.L[k]=this.addLabel({html:k,pos:this.anchors[k],at:AT[k]}); }
     this.focus=[...P_MOUTH]; this.spot=P_MOUTH; this.curL=this.addLabel({html:'',cls:'cur',pos:()=>this.at(...this.spot),show:false});
     this.poopImg=new Image(); this.poopImg.src=POOP_SRC; this.poopP=[728,1600]; this.sayL=this.addLabel({html:'',cls:'say',pos:()=>this.poopP,dx:190,dy:-50,show:false});
@@ -457,7 +457,7 @@ class DigestScene extends PicStage{
   setFood(k){ this.food=k; this.cols=FOODS[k].cols; this.reset(); }
   setMode(m){ this.mode=m; const ex=m==='explore'||m==='label'; this.ma=0; this.mo.root.style.display='none'; this.sel=null; this.highlight(null);
     for(const k in this.L) this.L[k].show=m==='explore'&&this.opt.labels; this.curL.show=false; this.sayL.show=false;
-    this.followBtn.style.display=ex?'none':''; this.controls.enabled=m!=='label'; this.rightPad=m==='scrub'?112:0; if(this.mo.T['식도']) this.mo.T['식도'].show=m!=='scrub'; this.tweenFit(this.FIT_EX); if(!ex) this.reset();
+    this.followBtn.style.display=ex?'none':''; this.controls.enabled=m!=='label'; this.scrub=m==='scrub'; this.fitPad(); if(this.mo.T['식도']) this.mo.T['식도'].show=m!=='scrub'; this.tweenFit(this.FIT_EX); if(!ex) this.reset();
     if(m==='explore') this.setHud('<span class="chip">👆 소화기관을 눌러 보세요</span>');
     else if(m==='label') this.setHud('<span class="chip">🏷️ 이름 카드를 알맞은 빈칸에 놓아요</span>');
     else if(m==='scrub') this.setHud('<span class="chip">👉 오른쪽 파란 막대를 아래로 천천히 내려요</span>'); else this.setHud('');
@@ -491,6 +491,8 @@ class DigestScene extends PicStage{
     this.sparkle(i,q,dt);
     const want=this.follow&&this.started?VIEW[i]:this.FIT_EX; if(want!==this.fit) this.tweenFit(want);
     this.onState&&this.onState(this.state(i,q)); }
+  fitPad(){ this.rightPad=this.scrub?72+3.1*Math.min(20,Math.max(13,this._h*.026||0,0),Math.max(13,this._w*.028||0)):0; }
+  resize(){ super.resize(); this.fitPad(); }
   stageEnter(i){ const k=STAGES[i].k; this.hold=i>0&&this.mode==='sim'?1.4/Math.max(.5,this.speed):0; if(i===1) SFX.gulp(); if(i===2) SFX.blub(); if(i===5) SFX.plop();
     this.toast({'입':'😋 냠! 이로 잘게 부수고 혀로 침과 섞어요','식도':'⬇️ 꿀꺽! 식도가 꿈틀꿈틀 음식물을 밀어 내려요','위':'🌀 위에서 소화를 돕는 액체가 나와 음식물을 잘게 쪼개요','작은창자':'✨ 작은창자에서 영양소와 수분을 쏙쏙 흡수해요','큰창자':'💧 큰창자에서 찌꺼기의 수분을 흡수해요','항문':'💩 항문으로 음식물 찌꺼기가 나가요!'}[k],2600); }
   state(i,q){ const p=this.p; const size=p<.035?1:clamp(1-(p-.035)*1.6,.02,1); const nut=p<.42?0:p<.7?(p-.42)/.28*.95:p<.94?.95+(p-.7)/.24*.05:1; const wat=p<.42?0:p<.7?(p-.42)/.28*.8:p<.94?.8+(p-.7)/.24*.18:.98;

@@ -82,9 +82,9 @@ class PicStage{
   _pu(e){ this.P.delete(e.pointerId); const d=this._down; if(d&&this.active&&e.type==='pointerup'&&e.target===this.canvas&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<9&&this.click) this.click(e); this._down=null; }
   addLabel(o){ const el=document.createElement('div'); el.className='lbl '+(o.cls||''); el.innerHTML=o.html; const dot=document.createElement('div'); dot.className='ldot '+(o.cls||''); const ln=document.createElementNS(NS,'line'); this.svg.appendChild(ln); this.lab.append(dot,el);
     const L={el,dot,ln,pos:o.pos,at:o.at,dx:o.dx||0,dy:o.dy||0,show:o.show!==false,noLine:!!o.noLine,html:o.html,set(h){ if(h!==this.html){ this.html=h; el.innerHTML=h; } },remove:()=>{ el.remove(); dot.remove(); ln.remove(); this.labels=this.labels.filter(x=>x!==L); }}; this.labels.push(L); return L; }
-  updateLabels(){ const w=this._w,h=this._h; for(const L of this.labels){ const d=L.show?'':'none', p=L.show?this.scr(L.pos()):null; const off=p&&(p[0]<-20||p[1]<-20||p[0]>w+20||p[1]>h+20); const on=L.show&&!(off&&!L.noLine);
-      L.el.style.display=on?'':'none'; L.dot.style.display=L.ln.style.display=on&&!L.noLine?'':'none'; if(!on) continue; const bw=L.el.offsetWidth/2+6,bh=L.el.offsetHeight/2+6; let tx,ty=p[1]+L.dy; if(L.at) [tx,ty]=this.scr(L.at);
-      else { const R=w-(this.rightPad||0), fits=d=>p[0]+d-bw>=0&&p[0]+d+bw<=R; L.sd=L.sd||1; if(L._dx!==L.dx){ L._dx=L.dx; L.sd=1; } if(!fits(L.dx*L.sd)&&fits(-L.dx*L.sd)) L.sd=-L.sd; tx=p[0]+L.dx*L.sd; }
+  updateLabels(){ const w=this._w,h=this._h, z=Math.min(1.7,Math.pow(this.zoom,.6)); if(z!==this._lz){ this._lz=z; this.lab.style.setProperty('--z',z.toFixed(3)); } const q=Math.max(1,cl(Math.min(h*.042,w*.046),17,40)*z/19); for(const L of this.labels){ const d=L.show?'':'none', p=L.show?this.scr(L.pos()):null; const off=p&&(p[0]<-20||p[1]<-20||p[0]>w+20||p[1]>h+20); const on=L.show&&!(off&&!L.noLine);
+      L.el.style.display=on?'':'none'; L.dot.style.display=L.ln.style.display=on&&!L.noLine?'':'none'; if(!on) continue; const bw=L.el.offsetWidth/2+6,bh=L.el.offsetHeight/2+6; let tx,ty=p[1]+L.dy*q; if(L.at) [tx,ty]=this.scr(L.at);
+      else { const R=w-(this.rightPad||0), fits=d=>p[0]+d-bw>=0&&p[0]+d+bw<=R; L.sd=L.sd||1; if(L._dx!==L.dx){ L._dx=L.dx; L.sd=1; } if(!fits(L.dx*q*L.sd)&&fits(-L.dx*q*L.sd)) L.sd=-L.sd; tx=p[0]+L.dx*q*L.sd; }
       const lx=cl(tx,bw,Math.max(bw,w-bw-(this.rightPad||0))),ly=cl(ty,bh+4,h-bh-4); L.el.style.left=lx+'px'; L.el.style.top=ly+'px'; L.dot.style.left=p[0]+'px'; L.dot.style.top=p[1]+'px'; L.ln.setAttribute('x1',p[0]); L.ln.setAttribute('y1',p[1]); L.ln.setAttribute('x2',lx); L.ln.setAttribute('y2',ly); } }
   toast(m,ms=2200){ this.toastEl.innerHTML=m; this.toastEl.classList.add('show'); clearTimeout(this._tt); this._tt=setTimeout(()=>this.toastEl.classList.remove('show'),ms); }
   setHud(h){ this.hud.innerHTML=h; }
@@ -101,20 +101,32 @@ const st=document.createElement('style'); st.textContent=`
 .stage-root.pic>canvas{position:absolute;inset:0}
 .pic-base{pointer-events:none}
 .pic .labels line{stroke:#8a4b2a;stroke-width:2}
-.pic .lbl{background:#fcf0d3;border:2px solid #d6a878;color:#5b2f17;font-family:'Jua','Noto Sans KR',sans-serif;font-weight:400;font-size:19px;padding:5px 16px 4px;box-shadow:0 2px 5px rgba(120,80,40,.16)}
+.pic .lbl{background:#fcf0d3;border:2px solid #d6a878;color:#5b2f17;font-family:'Jua','Noto Sans KR',sans-serif;font-weight:400;font-size:var(--fs);padding:.26em .8em .2em;box-shadow:0 2px 5px rgba(120,80,40,.16)}
 /* 화면 끝에 가까워져도 글자가 한 자씩 꺾이지 않게 글 길이만큼 폭을 잡는다 */
 .labels .lbl{width:max-content;word-break:keep-all}
-.pic .lbl.cur{max-width:clamp(170px,46%,290px)}.pic .lbl.say{max-width:min(340px,70%)}
+.pic .lbl.cur{max-width:max(170px,min(46%,13.4em))}.pic .lbl.say{font-size:calc(var(--fs)*.95);max-width:min(20em,70%)}
 .pic .lbl small{font-family:'Noto Sans KR',sans-serif}
 .pic .lbl.sel{background:#ffd34d;border-color:#b57d0c;color:#4a2a00}
-.pic .lbl.cur{font-size:22px;border-width:2px;padding:9px 16px}
-.pic .lbl.cur small{margin-top:3px;font-size:13.5px;font-weight:500;line-height:1.45}
-.pic .lbl.zone{background:rgba(255,252,243,.95);border:2px dashed #a98a6c;color:#a08467;min-width:78px}
+.pic .lbl.cur{font-size:calc(var(--fs)*1.14);border-width:2px;padding:.42em .74em}
+.pic .lbl.cur small{margin-top:.2em;font-size:.65em;font-weight:500;line-height:1.45}
+.pic .lbl.zone{background:rgba(255,252,243,.95);border:2px dashed #a98a6c;color:#a08467;min-width:4.1em}
 .pic .lbl.zone.hot{border-color:var(--lab,#0b8f80);background:#e0f5f1;color:#0b6b60}
 .pic .lbl.zone.ok{border:2px solid #18a058;color:#0f6b3b;background:#eafaf0}
 .pic .lbl.zone.fixed{border:2px solid #dcc7ac;color:#8b7057;background:#fcf4e2}
 .pic .ldot{background:#8a4b2a;width:12px;height:12px;margin:-6px 0 0 -6px;border:2px solid #fff}
 .pic .ldot.zone{background:#8a4b2a}
-@media (max-width:760px){.pic .lbl{font-size:16px;padding:3px 11px}.pic .lbl.cur{font-size:18px;max-width:210px}}
 `; document.head.appendChild(st);
+})();
+
+/* 오른쪽 설명: 스크롤이 생기지 않는 가장 큰 글자 크기를 찾는다. 내용이 늘어나면 줄이기만 한다 */
+(()=>{
+  const wide=()=>innerWidth>640, set=(p,z)=>{ p._z=z; p.style.setProperty('--pz',z); }, over=(p,room)=>{ const t=p.getBoundingClientRect().top-p.scrollTop; let b=0; for(const c of p.children) if(c.offsetParent!==null) b=Math.max(b,c.getBoundingClientRect().bottom-t); return b>p.clientHeight-room||p.scrollWidth>p.clientWidth+1; };
+  const floor=p=>Math.min(1.15,Math.max(1,Math.floor(p.clientWidth/390*20)/20)); /* 어차피 안에서 넘겨 보는 긴 설명은 이만큼은 크게 */
+  const fit=p=>{ if(!p.clientHeight) return; if(!wide()) return set(p,1); let z=Math.min(1.4,Math.max(1,Math.floor(p.clientWidth/300*20)/20)); for(;z>1;z=+(z-.05).toFixed(2)){ set(p,z); if(!over(p,46)) return; } set(p,1); if(over(p,0)) set(p,floor(p)); };
+  const shrink=p=>{ while(p._z>floor(p)&&over(p,0)) set(p,+(p._z-.05).toFixed(2)); };
+  const run=()=>document.querySelectorAll('.page.on .panel').forEach(fit);
+  addEventListener('DOMContentLoaded',()=>{ const ps=[...document.querySelectorAll('.panel')];
+    const ro=new ResizeObserver(es=>es.forEach(e=>{ const p=e.target, k=p.clientWidth+'x'+p.clientHeight; if(k!==p._k){ p._k=k; fit(p); } }));
+    ps.forEach(p=>{ ro.observe(p); let t=0; new MutationObserver(()=>{ if(t) return; t=setTimeout(()=>{ t=0; if(p.clientHeight) shrink(p); },120); }).observe(p,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['hidden','class']}); });
+    document.fonts&&document.fonts.ready.then(run); });
 })();

@@ -493,11 +493,11 @@ class Stage{
   _pu(e){ if(this._down&&this.active){ const d=Math.hypot(e.clientX-this._down.x,e.clientY-this._down.y); if(d<8&&performance.now()-this._down.t<700&&this.click&&e.target===this.canvas) this.click(e); } this._down=null; }
   addLabel(o){ const el=document.createElement('div'); el.className='lbl '+(o.cls||''); el.innerHTML=o.html; const dot=document.createElement('div'); dot.className='ldot '+(o.cls||''); const ln=document.createElementNS(SVGNS,'line'); this.svg.appendChild(ln); this.lab.append(dot,el);
     const L={el,dot,ln,pos:o.pos,dx:o.dx||0,dy:o.dy||0,show:o.show!==false,noLine:!!o.noLine,html:o.html,set(h){ if(h!==this.html){ this.html=h; el.innerHTML=h; } },remove:()=>{el.remove();dot.remove();ln.remove(); this.labels=this.labels.filter(x=>x!==L);}}; this.labels.push(L); return L; }
-  updateLabels(){ const w=this._w||1,h=this._h||1; const v=V3();
+  updateLabels(){ const w=this._w||1,h=this._h||1, q=clamp(Math.min(h*.042,w*.046)/19,1,2.1); const v=V3();
     for(const L of this.labels){ let ok=L.show; let x=0,y=0; if(ok){ v.copy(L.pos()).project(this.camera); ok=v.z<1&&v.z>-1; x=(v.x+1)/2*w; y=(1-v.y)/2*h; }
       const disp=ok?'':'none'; L.el.style.display=disp; L.dot.style.display=(ok&&!L.noLine)?'':'none'; L.ln.style.display=(ok&&!L.noLine)?'':'none'; if(!ok) continue;
       const bw=L.el.offsetWidth/2+6, bh=L.el.offsetHeight/2+6;
-      const lx=clamp(x+L.dx,bw,w-bw-(this.rightPad||0)), ly=clamp(y+L.dy,bh+4,h-bh-4);
+      const lx=clamp(x+L.dx*q,bw,w-bw-(this.rightPad||0)), ly=clamp(y+L.dy*q,bh+4,h-bh-4);
       L.el.style.left=lx+'px'; L.el.style.top=ly+'px'; L.dot.style.left=x+'px'; L.dot.style.top=y+'px';
       L.ln.setAttribute('x1',x); L.ln.setAttribute('y1',y); L.ln.setAttribute('x2',lx); L.ln.setAttribute('y2',ly); } }
   toast(msg,ms=2200){ this.toastEl.innerHTML=msg; this.toastEl.classList.add('show'); clearTimeout(this._tt); this._tt=setTimeout(()=>this.toastEl.classList.remove('show'),ms); }
@@ -661,7 +661,7 @@ class PumpScene extends Stage{
     this.names={water:['붉은 색소 물','혈액'],hose:['호스','혈관'],pump:['펌프','심장']}; this.cmp=false;
     this.LB={ water:this.addLabel({html:'붉은 색소 물',pos:()=>V3(-.12,.08,.15),dx:-110,dy:60}),
       hose:this.addLabel({html:'호스',pos:()=>curve.getPointAt(.83),dx:-120,dy:-30}),
-      pump:this.addLabel({html:'펌프',pos:()=>V3(0,.44,0),dx:30,dy:-80}) };
+      pump:this.addLabel({html:'펌프',pos:()=>V3(0,.44,0),dx:150,dy:-14}) };
     this.hint=this.addLabel({html:'👆 꾹 눌렀다 떼 보세요',cls:'hint',pos:()=>V3(0,.4,.04),dx:140,dy:70});
     /* 상태 */
     this.s=0; this.held=false; this.auto=0; this.ph=0; this.front=uw; this.count=0; this.vol=0; this.flowV=0; this.dAcc=0;

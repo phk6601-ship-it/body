@@ -40,7 +40,7 @@ a:focus-visible,button:focus-visible,textarea:focus-visible,[contenteditable]:fo
 .view[data-view] .step.on small{opacity:.85}
 
 /* 본문 */
-.page{padding:12px 18px 26px;gap:14px;grid-template-columns:minmax(0,1fr) clamp(300px,36vw,390px);height:auto;min-height:0}
+.page{padding:12px 18px 26px;gap:14px;grid-template-columns:minmax(0,1fr) clamp(300px,36vw,max(390px,25vw));height:auto;min-height:0}
 .stage{height:auto;min-height:0}
 .stage,.stage.paper,.stage.lab,.stage.toon{border:3px solid var(--ink);border-radius:28px;background:var(--paper)}
 .stage.desk{border:3px solid var(--ink);border-radius:28px}
@@ -103,14 +103,22 @@ table.obs th,table.mt3 th,table.pth th{background:var(--cl)}
 .mmwrap{background:var(--paper)}
 
 /* 그림 위의 안내 */
-.labels .lbl{width:max-content;word-break:keep-all}
+/* 글자 크기는 그림 칸의 크기를 따라간다(큰 화면에서는 크게). --z 는 손가락으로 확대한 만큼 */
+.stage{container-type:size}
+.labels{--fs:calc(clamp(17px,min(4.2cqh,4.6cqw),40px)*var(--z,1))}
+.stage>*{--ts:clamp(14px,min(2.8cqh,2.9cqw),23px)}
+.labels .lbl{width:max-content;word-break:keep-all;font-size:calc(var(--fs)*.88);padding:.26em .76em}
+.labels .lbl small{font-size:.7em;line-height:1.3}
+.labels .lbl.say{font-size:calc(var(--fs)*.84);max-width:min(18em,70%)}
 .chip,.toast{word-break:keep-all}.toast{width:max-content}
-.chip{border:2px solid var(--ink);background:#fff;box-shadow:none;padding:6px 14px}
-.chip.big,.chewcnt{background:var(--sun);color:var(--ink);border:2.5px solid var(--ink)}
-.toast{background:#fff;color:var(--ink);border:3px solid var(--ink);border-radius:999px;padding:11px 24px;bottom:66px}
-.stage-tools button,.mbar button{border:2.5px solid var(--ink);border-radius:999px;background:#fff;color:var(--ink);padding:0 15px;min-height:42px;font-weight:700;font-size:14px}
+.chip{border:2px solid var(--ink);background:#fff;box-shadow:none;padding:.4em 1em;font-size:var(--ts)}
+.chip.big,.chewcnt{font-size:calc(var(--ts)*1.2);background:var(--sun);color:var(--ink);border:2.5px solid var(--ink)}
+.toast{font-size:calc(var(--ts)*1.16);background:#fff;color:var(--ink);border:3px solid var(--ink);border-radius:999px;padding:.65em 1.4em;bottom:calc(var(--ts)*2.9 + 26px)}
+.stage-tools button,.mbar button{border:2.5px solid var(--ink);border-radius:999px;background:#fff;color:var(--ink);padding:0 1.05em;min-height:max(42px,2.75em);font-weight:700;font-size:var(--ts)}
 .stage-tools button.on,.mbar button.on{background:var(--sun);color:var(--ink);border-color:var(--ink)}
-.legend span{border:2px solid var(--ink);background:#fff}
+.legend span{font-size:calc(var(--ts)*.94);border:2px solid var(--ink);background:#fff}
+.stick .tk{font-size:clamp(13px,min(2.6cqh,2.8cqw),20px)}.stick .cap{top:auto;bottom:calc(100% + 25px);font-size:clamp(12.5px,min(2.4cqh,2.6cqw),18px)}
+.panel>*{zoom:var(--pz,1)}
 body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:14px;background:var(--sun);border-top:3px solid var(--ink);z-index:20;pointer-events:none}
 .present::after{display:none}
 
@@ -137,5 +145,5 @@ body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:14px;backgr
 /* 세로로 든 태블릿: 위 그림, 아래 설명. 그래도 한 화면 */
 @media (min-width:641px) and (max-aspect-ratio:9/10){.page{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1.35fr) minmax(0,1fr)}}
 /* 휴대전화 */
-@media (max-width:640px){.top{flex-wrap:wrap;height:auto;row-gap:0;padding-inline:12px}.unit{flex:1}.unit h1{white-space:normal;font-size:18px;word-break:keep-all}.tabs{order:9;width:100%;margin:2px 0 -3px;padding-left:4px}.tab,.view .tab{flex:1;height:46px;padding-inline:8px}.tab .pg{display:inline}.toc{padding:0 13px 0 10px;font-size:16px}.steps,.page{padding-inline:12px}.page{grid-template-columns:minmax(0,1fr);padding-bottom:34px}.stage{height:60vh}.toast{border-radius:22px;font-size:15px}}
+@media (max-width:640px){.top{flex-wrap:wrap;height:auto;row-gap:0;padding-inline:12px}.unit{flex:1}.unit h1{white-space:normal;font-size:18px;word-break:keep-all}.tabs{order:9;width:100%;margin:2px 0 -3px;padding-left:4px}.tab,.view .tab{flex:1;height:46px;padding-inline:8px}.tab .pg{display:inline}.toc{padding:0 13px 0 10px;font-size:16px}.steps,.page{padding-inline:12px}.page{grid-template-columns:minmax(0,1fr);padding-bottom:34px}.stage{height:60vh}.toast{border-radius:22px}}
 @media (prefers-reduced-motion:reduce){.toc,.tab::before,.btn{transition:none}}

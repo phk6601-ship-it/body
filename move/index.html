@@ -851,11 +851,11 @@ class Stage{
     if(this._down&&this.active){ const d=Math.hypot(e.clientX-this._down.x,e.clientY-this._down.y); if(d<8&&performance.now()-this._down.t<700&&this.click&&(e.target===this.canvas||wasDrag)) this.click(e); } this._down=null; }
   addLabel(o){ const el=document.createElement('div'); el.className='lbl '+(o.cls||''); el.innerHTML=o.html; const dot=document.createElement('div'); dot.className='ldot '+(o.cls||''); const ln=document.createElementNS(SVGNS,'line'); ln.setAttribute('class',o.cls||''); this.svg.appendChild(ln); this.lab.append(dot,el);
     const L={el,dot,ln,pos:o.pos,dx:o.dx||0,dy:o.dy||0,show:o.show!==false,html:o.html,set(h){ if(h!==this.html){ this.html=h; el.innerHTML=h; } },remove:()=>{el.remove();dot.remove();ln.remove(); this.labels=this.labels.filter(x=>x!==L);}}; this.labels.push(L); return L; }
-  updateLabels(){ const w=this._w||1,h=this._h||1; const v=V3();
+  updateLabels(){ const w=this._w||1,h=this._h||1, q=clamp(Math.min(h*.042,w*.046)/19,1,2.1); const v=V3();
     for(const L of this.labels){ let ok=L.show; let x=0,y=0; if(ok){ v.copy(L.pos()).project(this.camera); ok=v.z<1&&v.z>-1; x=(v.x+1)/2*w; y=(1-v.y)/2*h; }
       const disp=ok?'':'none'; L.el.style.display=L.dot.style.display=disp; L.ln.style.display=disp; if(!ok) continue;
       const bw=L.el.offsetWidth/2+6, bh=L.el.offsetHeight/2+6;
-      const lx=clamp(x+L.dx,bw,w-bw), ly=clamp(y+L.dy,bh+4,h-bh-4);
+      const lx=clamp(x+L.dx*q,bw,w-bw), ly=clamp(y+L.dy*q,bh+4,h-bh-4);
       L.el.style.left=lx+'px'; L.el.style.top=ly+'px'; L.dot.style.left=x+'px'; L.dot.style.top=y+'px';
       L.ln.setAttribute('x1',x); L.ln.setAttribute('y1',y); L.ln.setAttribute('x2',lx); L.ln.setAttribute('y2',ly); } }
   toast(msg,ms=2200){ this.toastEl.innerHTML=msg; this.toastEl.classList.add('show'); clearTimeout(this._tt); this._tt=setTimeout(()=>this.toastEl.classList.remove('show'),ms); }
@@ -938,7 +938,7 @@ class SkeletonScene extends PicStage{
     super({W:930,H:2085,parts:true,bg:'#fbf9f3',pre:Object.values(K_IMG).map(n=>'k_'+n).concat(['lung','circ']),fit:{x:-250,y:-10,w:1430,h:2100}});
     this.FIT_STAND=this.fit; this.FIT_BAD={x:-760,y:-1010,w:2300,h:3110}; this.spd=1; this.mode='explore'; this.sel=null; this.hov=null; this.anim=null; this.opt={labels:true,muscles:false,organs:false}; this.pose={...K_STAND}; this.jump=0; this.tint={}; this.fl=null;
     this.mus=K_MUS.flatMap(([n,a,b,w,c])=>[{n,a,b,w,c},{n,a:mir(a),b:mir(b),w,c:-c}]); this.mu=0; this.solve(); this.mus.forEach(m=>{ m.L0=this.dist(m); m.l=m.L0; m.act=0; m.hl=0; });
-    const P=[['머리뼈','뇌를 보호',['skull',502,92],[1010,95],120,-10],['목뼈','',['body',446,335],[-60,300],-150,10],['갈비뼈','심장과 폐 보호',['body',590,500],[1030,350],170,-10],['척추뼈','몸을 지탱',['body',444,790],[-110,640],-190,30],['팔뼈','',['fR',742,850],[1040,790],130,20],['다리뼈','길고 두꺼운 막대 모양',['sL',322,1640],[-90,1560],-190,0]];
+    const P=[['머리뼈','뇌를 보호',['skull',502,92],[1010,95],120,-10],['목뼈','',['body',446,335],[-60,300],-150,10],['갈비뼈','심장과 폐 보호',['body',590,500],[1050,440],170,-10],['척추뼈','몸을 지탱',['body',444,790],[-110,640],-190,30],['팔뼈','',['fR',742,850],[1040,790],130,20],['다리뼈','길고 두꺼운 막대 모양',['sL',322,1640],[-90,1560],-190,0]];
     this.partLabels=P.map(([n,s,p,at,dx,dy])=>{ const L=this.addLabel({html:n+(s?`<small>${s}</small>`:''),cls:'bone',pos:()=>this.on(...p),dx,dy}); L.home=at; L.at=at; L.part=n; return L; });
     this.click=e=>this.onClick(e); this.hover=e=>{ const h=this.pick(e); this.canvas.style.cursor=h?'pointer':'default'; this.hov=h&&h.part||null; };
     this.setHud(HUD_BONE);
@@ -1056,7 +1056,7 @@ class ArmScene extends Stage{
     // 이름표
     const wp=(o,x,y,z)=>()=>o.localToWorld(V3(x,y,z));
     this.L={
-      up:this.addLabel({html:'위팔뼈',cls:'bone',pos:wp(this.upper,0,-.17,.0),dx:-30,dy:95}),
+      up:this.addLabel({html:'위팔뼈',cls:'bone',pos:wp(this.upper,0,-.17,.0),dx:30,dy:125}),
       lo:this.addLabel({html:'아래팔뼈',cls:'bone',pos:wp(this.elbow,0,-.14,0),dx:70,dy:70}),
       bi:this.addLabel({html:'팔 안쪽 근육',cls:'in',pos:()=>this.bi.mid(),dx:-40,dy:-95}),
       tri:this.addLabel({html:'팔 바깥쪽 근육',cls:'out',pos:()=>this.tri.mid(),dx:-120,dy:60}),
@@ -1139,7 +1139,7 @@ class LegScene extends Stage{
     this.L={
       f:this.addLabel({html:'넓적다리 앞쪽 근육',cls:'out',pos:()=>this.front.mid(),dx:60,dy:-110}),
       b:this.addLabel({html:'넓적다리 뒤쪽 근육',cls:'in',pos:()=>this.back.mid(),dx:-150,dy:40}),
-      bone:this.addLabel({html:'다리뼈',cls:'bone',pos:wp(J.knee,0,-.2,0),dx:110,dy:40}),
+      bone:this.addLabel({html:'다리뼈',cls:'bone',pos:wp(J.knee,0,-.2,0),dx:110,dy:-10}),
     };
     this.setHud('<span class="chip">🪑 앉기·일어서기 버튼을 눌러 보세요 · 드래그하면 돌아가요</span>');
     this.B.root.position.y=-.037; this.castAll();
